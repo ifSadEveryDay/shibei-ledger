@@ -340,6 +340,29 @@ export interface AiChannelTestResponse {
   durationMs: number
 }
 
+// AI 看账
+
+/** 点评语气，用于小票上的印章样式 */
+export type AiReviewMood = 'great' | 'steady' | 'careful' | 'alert'
+
+/** POST /api/ai/review 的结果；模型只看到汇总数字，不接触流水明细与备注。 */
+export interface AiReviewResponse {
+  month: string
+  /** 一句话结论，分享小票也会使用，不超过 24 字 */
+  headline: string
+  /** 两三句整体点评 */
+  summary: string
+  /** 本月值得注意的现象，最多 3 条 */
+  highlights: string[]
+  /** 可执行的建议，最多 3 条 */
+  suggestions: string[]
+  mood: AiReviewMood
+  /** 记录过少时为 false，表示未调用模型、使用固定文案 */
+  generated: boolean
+  generatedAt: string
+  durationMs: number
+}
+
 /** 非成功响应的错误码使用穷举联合，防止客户端拼写错误。 */
 export type ApiErrorCode =
   // 鉴权与请求形状
