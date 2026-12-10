@@ -7,6 +7,7 @@ import { monthPeriodLabel, receiptCode, toMonthKey } from '@/lib/date'
 import type { StatsSide } from '@/lib/statistics'
 import { queries } from '@/lib/queries'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
+import ShareReceiptSheet from '@/components/ShareReceiptSheet.vue'
 import ReceiptFoot from '@/components/receipt/ReceiptFoot.vue'
 import ReceiptHead from '@/components/receipt/ReceiptHead.vue'
 import ReceiptPaper from '@/components/receipt/ReceiptPaper.vue'
@@ -24,6 +25,7 @@ const month = ref(toMonthKey(new Date()))
 const side = ref<StatsSide>('expense')
 const trendMonths = ref(6)
 const ledger = useLedgerStore()
+const shareOpen = ref(false)
 
 /** 缓存键与请求参数一致，月数与月份都会影响响应。 */
 const page = useResource(async () => {
@@ -53,8 +55,12 @@ watch(() => ledger.revision, () => void page.load())
     <header class="mb-3 flex items-center justify-between gap-3 px-2">
       <h1 class="sr-only">统计</h1>
       <SegmentedControl v-model="side" :options="sides" label="收支类型" id-prefix="stats" controls="stats-content" />
-      <MonthSwitcher v-model="month" />
+      <div class="flex items-center gap-2">
+        <Button variant="outline" size="sm" :disabled="stats === null" @click="shareOpen = true">分享</Button>
+        <MonthSwitcher v-model="month" />
+      </div>
     </header>
+    <ShareReceiptSheet v-model:open="shareOpen" :stats="stats" />
 
     <div id="stats-content" role="tabpanel" :aria-labelledby="`stats-${side}-tab`" :aria-busy="page.loading.value">
       <ReceiptPaper v-if="page.error.value">
