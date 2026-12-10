@@ -1,26 +1,9 @@
 <script setup lang="ts">
 /** 根据账单编号生成固定条纹，仅用于展示，不支持扫码。 */
 import { computed } from 'vue'
+import { barsFor } from '@/lib/barcode'
 
 const props = withDefaults(defineProps<{ value: string; height?: number }>(), { height: 30 })
-
-/** 使用固定哈希生成条宽，同一编号的显示保持一致。 */
-function barsFor(value: string, count = 46): number[] {
-  let hash = 2166136261
-  for (const char of value) {
-    hash ^= char.codePointAt(0) ?? 0
-    hash = Math.imul(hash, 16777619)
-  }
-
-  const bars: number[] = []
-  for (let i = 0; i < count; i += 1) {
-    hash = Math.imul(hash ^ (hash >>> 15), 2246822507)
-    hash ^= hash >>> 13
-    // 1–4 的条宽，避免出现 0（0 宽的条会让两段留白连在一起，读起来像缺了一块）
-    bars.push(((hash >>> 11) & 3) + 1)
-  }
-  return bars
-}
 
 const bars = computed(() => barsFor(props.value))
 </script>
