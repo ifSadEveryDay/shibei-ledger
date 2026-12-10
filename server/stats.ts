@@ -31,7 +31,8 @@ export default route({
   },
 })
 
-async function loadGroups(from: string, to: string): Promise<StatsGroup[]> {
+/** 统计与 AI 看账共用同一次聚合。 */
+export async function loadGroups(from: string, to: string): Promise<StatsGroup[]> {
   const rows = (await sql()`
     select
       to_char(t.occurred_on, 'YYYY-MM') as month,

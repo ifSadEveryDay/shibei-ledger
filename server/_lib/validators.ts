@@ -342,9 +342,11 @@ export const aiChannelTestSchema = z
     if (!value.model) ctx.addIssue({ code: 'custom', message: '模型名不能为空', path: ['model'] })
   })
 
-// 
+export const aiReviewSchema = z.object({ month: monthKey.optional() })
+
+//
 // 导出
-// 
+//
 
 export const exportQuerySchema = z
   .object({

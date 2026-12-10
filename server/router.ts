@@ -4,6 +4,7 @@ import account from './accounts/[id].ts'
 import aiChannels from './ai-channels/index.ts'
 import aiChannel from './ai-channels/[id].ts'
 import testAiChannel from './ai-channels/test.ts'
+import aiReview from './ai/review.ts'
 import login from './auth/login.ts'
 import logout from './auth/logout.ts'
 import session from './auth/session.ts'
@@ -29,6 +30,7 @@ const exactRoutes = new Map<string, Handler>([
   ['accounts', accounts],
   ['ai-channels', aiChannels],
   ['ai-channels/test', testAiChannel],
+  ['ai/review', aiReview],
   ['auth/login', login],
   ['auth/logout', logout],
   ['auth/session', session],
