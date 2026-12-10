@@ -9,6 +9,7 @@ import type {
   AiChannelDto,
   AiChannelsResponse,
   AiChannelTestResponse,
+  AiReviewResponse,
   BudgetDto,
   BudgetsResponse,
   CategoriesResponse,
@@ -193,5 +194,13 @@ export const queries = {
       method: 'POST',
       body: JSON.stringify(clean(input)),
       signal: AbortSignal.timeout(18_000),
+    }),
+
+  /** AI 看账只能在线调用，结果由调用方按月缓存。 */
+  aiReview: (month: string) =>
+    apiFetch<AiReviewResponse>('/api/ai/review', {
+      method: 'POST',
+      body: JSON.stringify({ month }),
+      signal: AbortSignal.timeout(25_000),
     }),
 }

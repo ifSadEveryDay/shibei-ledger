@@ -10,6 +10,7 @@ import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import ReceiptFoot from '@/components/receipt/ReceiptFoot.vue'
 import ReceiptHead from '@/components/receipt/ReceiptHead.vue'
 import ReceiptPaper from '@/components/receipt/ReceiptPaper.vue'
+import AiReview from '@/components/stats/AiReview.vue'
 import CategoryStats from '@/components/stats/CategoryStats.vue'
 import ConsumerIndex from '@/components/stats/ConsumerIndex.vue'
 import DailyStats from '@/components/stats/DailyStats.vue'
@@ -73,6 +74,7 @@ watch(() => ledger.revision, () => void page.load())
         <DailyStats :stats="stats" :side="side" />
         <TrendStats v-model:months="trendMonths" :stats="stats" :side="side" :ready="trendReady" />
         <ConsumerIndex v-if="side === 'expense'" :stats="stats" />
+        <AiReview :month="month" />
         <ReceiptPaper>
           <details class="mb-4 text-[0.75rem] text-ink-soft">
             <summary class="min-h-8 cursor-pointer">统计说明</summary>
