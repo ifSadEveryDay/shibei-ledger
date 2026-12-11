@@ -346,6 +346,28 @@ export const apiTokens = pgTable(
   ],
 )
 
+//
+// Web Push 订阅
+//
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** 浏览器推送服务地址，同一设备重复订阅时按它覆盖 */
+    endpoint: text('endpoint').notNull(),
+    /** 订阅公钥与鉴权密钥，用于加密推送内容 */
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    /** 最近一次成功推送的时间 */
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('push_subscriptions_endpoint_not_blank', sql`btrim(${t.endpoint}) <> ''`),
+    uniqueIndex('push_subscriptions_endpoint_unique').on(t.endpoint),
+  ],
+)
+
 // 
 // 推导类型
 // 

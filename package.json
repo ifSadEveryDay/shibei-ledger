@@ -53,6 +53,7 @@
     "vue": "^3.5.43",
     "vue-router": "^4.6.4",
     "vue-sonner": "^2.0.9",
+    "web-push": "^4.0.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -60,6 +61,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.0.0",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/compiler-sfc": "^3.5.43",
     "@vue/test-utils": "^2.5.1",
