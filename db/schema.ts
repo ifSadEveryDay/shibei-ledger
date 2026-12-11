@@ -221,6 +221,8 @@ export const transactions = pgTable(
       onDelete: 'set null',
     }),
     note: text('note').notNull().default(''),
+    /** 标签，去重后存储；按标签查询走 GIN 索引 */
+    tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
 
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -247,6 +249,7 @@ export const transactions = pgTable(
     index('txn_account_idx').on(t.accountId, t.occurredOn),
     // 转入与转出两侧均建索引，支持余额查询的 BitmapOr。
     index('txn_to_account_idx').on(t.toAccountId, t.occurredOn),
+    index('txn_tags_idx').using('gin', t.tags),
 
     /** 流水与分类类型须一致；未分类或转账由 MATCH SIMPLE 跳过。 */
     foreignKey({

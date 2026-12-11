@@ -62,6 +62,8 @@ export interface TransactionDto {
   amountCents: number
   occurredOn: string
   note: string
+  /** 标签，未打标签时为空数组 */
+  tags: string[]
   categoryId: string | null
   categoryName: string | null
   /** 分类的父级名，用于在详情里显示「餐饮 › 午餐」 */

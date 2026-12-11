@@ -750,6 +750,7 @@ describe('POST /api/transactions/ocr 接口行为', () => {
     amountCents: 4990,
     occurredOn: '2026-12-04',
     note: '闲鱼 · 笔记本清灰换相变',
+    tags: [],
     categoryId: 'cat-gadgets',
     categoryName: '数码',
     parentCategoryId: 'cat-shopping',

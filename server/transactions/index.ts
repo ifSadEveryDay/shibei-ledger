@@ -106,6 +106,7 @@ export default route({
         accountId: input.accountId ?? null,
         toAccountId: input.kind === 'transfer' ? (input.toAccountId ?? null) : null,
         note: input.note,
+        tags: input.tags,
       })
       .onConflictDoNothing({ target: transactions.id })
       .returning({ id: transactions.id })

@@ -24,6 +24,12 @@ const name = (max: number, label: string) =>
 
 const noteField = z.string().trim().max(500, '备注过长')
 
+/** 标签：去空白后去重，最多 10 个，每个不超过 20 字。 */
+const tagsField = z
+  .array(z.string().trim().min(1, '标签不能为空').max(20, '标签过长'))
+  .max(10, '标签最多 10 个')
+  .transform((tags) => [...new Set(tags)])
+
 const uuid = z.uuid('不是合法的 ID')
 
 const dateKey = z
@@ -105,6 +111,7 @@ export const transactionCreateSchema = z
     accountId: uuid.nullish(),
     toAccountId: uuid.nullish(),
     note: noteField.default(''),
+    tags: tagsField.default([]),
   })
   .refine(
     (v) => v.kind === 'transfer' || v.toAccountId === null || v.toAccountId === undefined,
@@ -156,6 +163,7 @@ export const transactionUpdateSchema = z.object({
   accountId: uuid.nullish(),
   toAccountId: uuid.nullish(),
   note: noteField.optional(),
+  tags: tagsField.optional(),
 })
 
 export const transactionQuerySchema = z

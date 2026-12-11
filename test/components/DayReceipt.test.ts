@@ -15,6 +15,7 @@ function txn(id: string, amountCents: number, kind: TransactionDto['kind'] = 'ex
     amountCents,
     occurredOn: '2026-10-14',
     note: '',
+    tags: [],
     categoryId: 'c1',
     categoryName: kind === 'transfer' ? null : '午餐',
     parentCategoryId: 'p1',

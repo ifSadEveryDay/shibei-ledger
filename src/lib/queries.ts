@@ -37,6 +37,8 @@ export interface TransactionInput {
   accountId?: string | null
   toAccountId?: string | null
   note?: string
+  /** 标签，去重由服务端处理 */
+  tags?: string[]
 }
 
 export interface AccountInput {

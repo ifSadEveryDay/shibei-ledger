@@ -24,6 +24,7 @@ export default route({
     if (input.amountCents !== undefined) patch.amountCents = input.amountCents
     if (input.occurredOn !== undefined) patch.occurredOn = input.occurredOn
     if (input.note !== undefined) patch.note = input.note
+    if (input.tags !== undefined) patch.tags = input.tags
     if (input.accountId !== undefined) patch.accountId = input.accountId ?? null
     if (isTransfer) {
       if (input.toAccountId !== undefined) {

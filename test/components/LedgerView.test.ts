@@ -11,7 +11,7 @@ vi.mock('@/lib/queries', () => ({ queries: { transactions: vi.fn(), summary: vi.
 const wrappers: VueWrapper[] = []
 
 function transaction(date: string, kind: 'expense' | 'income', amountCents: number): TransactionDto {
-  return { id: date, kind, amountCents, occurredOn: date, note: '', categoryId: null,
+  return { id: date, kind, amountCents, occurredOn: date, note: '', tags: [], categoryId: null,
     categoryName: null, parentCategoryId: null, parentCategoryName: null, categoryIcon: null,
     accountId: null, accountName: null, toAccountId: null, toAccountName: null,
     recurringRuleId: null, createdAt: `${date}T00:00:00Z` }

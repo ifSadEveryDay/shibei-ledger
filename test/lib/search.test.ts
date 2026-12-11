@@ -7,7 +7,7 @@ import { localDb } from '@/lib/offline-db'
 import { localQueries } from '@/lib/offline'
 
 const base: TransactionDto = {
-  id: 't1', kind: 'expense', amountCents: 2850, occurredOn: '2026-12-03', note: '美团外卖 · 黄焖鸡',
+  id: 't1', kind: 'expense', amountCents: 2850, occurredOn: '2026-12-03', note: '美团外卖 · 黄焖鸡', tags: [],
   categoryId: 'lunch', categoryName: '午餐', parentCategoryId: 'food', parentCategoryName: '餐饮',
   categoryIcon: 'Utensils', accountId: 'wx', accountName: '微信钱包', toAccountId: null, toAccountName: null,
   recurringRuleId: null, createdAt: '2026-12-03T04:00:00.000Z',

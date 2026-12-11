@@ -162,7 +162,7 @@ export async function queueTransaction(method: PendingChange['method'], input?: 
       const existing = data.transactions.find((row) => row.id === id)
       if (method !== 'POST' && !existing) throw new ApiError(404, '找不到这笔账目。')
       result = decorate({
-        id, kind: 'expense', amountCents: 0, occurredOn: data.today, note: '',
+        id, kind: 'expense', amountCents: 0, occurredOn: data.today, note: '', tags: [],
         categoryId: null, categoryName: null, parentCategoryId: null, parentCategoryName: null,
         categoryIcon: null, accountId: null, accountName: null, toAccountId: null, toAccountName: null,
         recurringRuleId: null, createdAt: new Date().toISOString(), ...existing, ...input,
@@ -237,6 +237,7 @@ async function performSync(nativeLock = false): Promise<void> {
       const body = {
         id: change.id, kind: row.kind, amountCents: row.amountCents, occurredOn: row.occurredOn,
         categoryId: row.categoryId, accountId: row.accountId, toAccountId: row.toAccountId, note: row.note,
+        tags: row.tags ?? [],
       }
       let saved: TransactionDto | undefined
       try {
