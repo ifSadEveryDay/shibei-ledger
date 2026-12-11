@@ -28,7 +28,8 @@ import { ApiError } from '@/lib/api'
 import { online } from '@/lib/offline'
 import { vAmountChange } from '@/lib/motion'
 import { toDateKey } from '@/lib/date'
-import { centsToInputValue, parseYuanToCents, sanitizeAmountInput } from '@/lib/money'
+import { centsToInputValue, formatYuan, parseYuanToCents, sanitizeAmountInput } from '@/lib/money'
+import { planRefund } from '@/lib/refund'
 import { queries } from '@/lib/queries'
 import { useTxnSheet } from '@/composables/useTxnSheet'
 import { useLedgerStore } from '@/stores/ledger'
@@ -48,6 +49,8 @@ const note = ref('')
 const saving = ref(false)
 const confirmingDelete = ref(false)
 const blockedDialogOpen = ref(false)
+const refundOpen = ref(false)
+const refundInput = ref('')
 
 const categoryPickerOpen = ref(false)
 const accountPickerOpen = ref(false)
@@ -91,6 +94,7 @@ watch(open, (isOpen) => {
     transferPickerOpen.value = false
     confirmingDelete.value = false
     blockedDialogOpen.value = false
+    refundOpen.value = false
     return
   }
 
@@ -263,6 +267,49 @@ async function save(): Promise<void> {
   }
 }
 
+// 退款：按已保存的原支出冲抵，面板里未保存的改动不参与计算。
+
+const refundCents = computed(() => parseYuanToCents(refundInput.value))
+const refundError = computed(() => {
+  const original = editing.value
+  const cents = refundCents.value
+  if (!original || refundInput.value.trim() === '') return null
+  if (cents === null || cents <= 0) return '请输入有效的退款金额。'
+  if (cents > original.amountCents) return '退款金额不能超过原支出。'
+  return null
+})
+const refundIsFull = computed(() => refundCents.value !== null && refundCents.value === editing.value?.amountCents)
+
+function openRefund(): void {
+  if (!editing.value) return
+  refundInput.value = centsToInputValue(editing.value.amountCents)
+  refundOpen.value = true
+}
+
+async function applyRefund(): Promise<void> {
+  const original = editing.value
+  const cents = refundCents.value
+  if (!original || cents === null || refundError.value !== null || saving.value) return
+  saving.value = true
+  try {
+    const plan = planRefund(original, cents)
+    if (plan.action === 'delete') {
+      await queries.deleteTransaction(original.id)
+      toast.success(online.value ? '已全额退款，原支出已删除' : '已全额退款，联网后同步')
+    } else {
+      await queries.updateTransaction(original.id, { amountCents: plan.amountCents, note: plan.note })
+      toast.success(online.value ? '已冲抵退款' : '已冲抵退款，联网后同步')
+    }
+    ledger.touch()
+    refundOpen.value = false
+    open.value = false
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : '退款记录失败，请稍后重试。')
+  } finally {
+    saving.value = false
+  }
+}
+
 async function remove(): Promise<void> {
   if (!editing.value) return
   saving.value = true
@@ -407,6 +454,16 @@ async function remove(): Promise<void> {
           <Trash2 :size="18" :stroke-width="1.75" aria-hidden="true" />
         </Button>
 
+        <Button
+          v-if="editing && editing.kind === 'expense'"
+          variant="outline"
+          size="lg"
+          class="shrink-0"
+          @click="openRefund"
+        >
+          退款
+        </Button>
+
         <Button class="flex-1" size="lg" :disabled="saveDisabled" @click="save">
           {{ saving ? '正在保存' : editing ? '保存修改' : '记下这笔' }}
         </Button>
@@ -448,6 +505,36 @@ async function remove(): Promise<void> {
       <DialogFooter class="flex-row justify-end gap-2">
         <Button variant="outline" @click="confirmingDelete = false">取消</Button>
         <Button variant="destructive" :disabled="saving" @click="remove">删除</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
+  <Dialog v-model:open="refundOpen">
+    <DialogContent class="max-w-[20rem]">
+      <DialogHeader>
+        <DialogTitle class="font-mono font-medium">记一笔退款</DialogTitle>
+        <DialogDescription class="text-[0.875rem] leading-relaxed text-ink-soft">
+          退款会冲抵这笔支出：部分退款改为实付金额并在备注中注明，全额退款删除这笔支出。
+        </DialogDescription>
+      </DialogHeader>
+      <label class="block">
+        <span class="receipt-label block">退款金额（原支出 {{ formatYuan(editing?.amountCents ?? 0) }}）</span>
+        <input
+          v-model="refundInput"
+          type="text"
+          inputmode="decimal"
+          aria-label="退款金额"
+          class="num mt-1.5 w-full border-b border-ink bg-transparent py-1.5 text-[1.25rem] text-ink focus-visible:outline-none"
+          @keydown.enter="applyRefund"
+        />
+      </label>
+      <p v-if="refundError" class="alert text-[0.8125rem]">{{ refundError }}</p>
+      <p v-else-if="refundIsFull" class="machine">全额退款，原支出将被删除。</p>
+      <DialogFooter class="flex-row justify-end gap-2">
+        <Button variant="outline" @click="refundOpen = false">取消</Button>
+        <Button :disabled="saving || refundCents === null || refundError !== null" @click="applyRefund">
+          {{ refundIsFull ? '删除支出' : '冲抵' }}
+        </Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
