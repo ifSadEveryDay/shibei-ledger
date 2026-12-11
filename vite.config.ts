@@ -30,6 +30,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
+        // 推送与通知点击由独立脚本处理，不影响自动生成的缓存逻辑。
+        importScripts: ['/push-sw.js'],
       },
       devOptions: { enabled: false },
     }),

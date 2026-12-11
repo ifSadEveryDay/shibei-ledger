@@ -22,6 +22,7 @@ import ApiTokenSection from '@/components/settings/ApiTokenSection.vue'
 import BudgetSection from '@/components/settings/BudgetSection.vue'
 import ExportSection from '@/components/settings/ExportSection.vue'
 import ImportSection from '@/components/settings/ImportSection.vue'
+import PushSection from '@/components/settings/PushSection.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { setThemePreference, themePreference, type ThemePreference } from '@/lib/theme'
 
@@ -354,6 +355,11 @@ async function logout(): Promise<void> {
       <!-- 导入账单 -->
       <ReceiptPaper>
         <ImportSection />
+      </ReceiptPaper>
+
+      <!-- 记账提醒 -->
+      <ReceiptPaper>
+        <PushSection />
       </ReceiptPaper>
 
       <!-- 导出 -->

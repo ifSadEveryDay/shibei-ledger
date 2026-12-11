@@ -235,6 +235,17 @@ export const queries = {
 
   deleteApiToken: (id: string) => api.delete<{ ok: true }>(`/api/tokens/${id}`),
 
+  /** 推送公钥；服务端未配置 VAPID 时为 null。 */
+  pushConfig: () => api.get<{ publicKey: string | null }>('/api/push/subscribe'),
+
+  subscribePush: (subscription: PushSubscriptionJSON) =>
+    api.post<{ ok: true }>('/api/push/subscribe', subscription),
+
+  unsubscribePush: (endpoint: string) =>
+    apiFetch<{ ok: true }>('/api/push/subscribe', { method: 'DELETE', body: JSON.stringify({ endpoint }) }),
+
+  testPush: () => api.post<{ sent: number; failed: number; removed: number }>('/api/push/test', {}),
+
   /** AI 看账只能在线调用，结果由调用方按月缓存。 */
   aiReview: (month: string) =>
     apiFetch<AiReviewResponse>('/api/ai/review', {
