@@ -1,6 +1,9 @@
 <script setup lang="ts">
 /** 按日分组的月度流水。列表未加载完整时须注明统计范围。 */
 import { computed, ref, watch } from 'vue'
+import { toast } from 'vue-sonner'
+import { ApiError } from '@/lib/api'
+import { online } from '@/lib/offline'
 import DayReceipt from '@/components/DayReceipt.vue'
 import { ChevronDown, Search } from '@lucide/vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
@@ -126,6 +129,31 @@ watch(
 
 watch(() => ledger.revision, reload)
 
+/** 一句话记账输入与提交中状态 */
+const quickText = ref('')
+const quickSaving = ref(false)
+
+/** 流水页一句话记账：解析后直接入账；疑似重复时不入账，提示原因。 */
+async function submitQuickText(): Promise<void> {
+  const text = quickText.value.trim()
+  if (!text || quickSaving.value) return
+  quickSaving.value = true
+  try {
+    const result = await queries.quickAdd(text)
+    if (result.saved) {
+      toast.success(result.summary)
+      quickText.value = ''
+      ledger.touch()
+    } else {
+      toast.warning(result.summary)
+    }
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : '记账失败，请稍后重试。')
+  } finally {
+    quickSaving.value = false
+  }
+}
+
 /** 更改条数后须显式重新加载，fetcher 不自动监听参数。 */
 function showMore(): void {
   limit.value = Math.min(limit.value + PAGE_SIZE, MAX_LIMIT)
@@ -151,6 +179,28 @@ function showMore(): void {
         <MonthSwitcher v-model="month" />
       </div>
     </header>
+
+    <!-- 一句话记账：直接入账，结果用 toast 提示。 -->
+    <form class="mb-4 flex items-center gap-2 px-2" @submit.prevent="submitQuickText">
+      <input
+        v-model="quickText"
+        type="text"
+        maxlength="200"
+        placeholder="一句话记账，如「午饭 25 微信」"
+        aria-label="一句话记账"
+        :disabled="quickSaving || !online"
+        class="h-8 min-w-0 flex-1 rounded-md border border-ink/25 bg-paper/70 px-2.5 text-[0.875rem] text-ink placeholder:text-ink-faint focus-visible:border-ink focus-visible:outline-none disabled:opacity-60"
+      />
+      <Button
+        type="submit"
+        variant="outline"
+        size="sm"
+        class="shrink-0 cursor-pointer"
+        :disabled="quickSaving || !online || quickText.trim() === ''"
+      >
+        {{ quickSaving ? '记账中' : '记账' }}
+      </Button>
+    </form>
 
     <!-- 骨架：与真实版面同形，加载完成后整页不会跳动 -->
     <template v-if="loadingCurrent">
