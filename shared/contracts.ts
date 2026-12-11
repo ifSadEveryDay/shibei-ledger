@@ -323,6 +323,24 @@ export interface OcrTransactionResponse {
   summary: string
 }
 
+export interface OcrBatchItemDto {
+  parsed: OcrTransactionParsedDto
+  /** 疑似重复时为已有的那一笔，此项不写入 */
+  duplicateOf: TransactionDto | null
+  /** 写入后的账目；预览或重复时为 null */
+  transaction: TransactionDto | null
+}
+
+/** POST /api/transactions/ocr 传入 multi: true 时的响应 */
+export interface OcrBatchResponse {
+  saved: number
+  duplicates: number
+  /** 模型给出但无法确认金额或账户的笔数 */
+  failed: number
+  items: OcrBatchItemDto[]
+  summary: string
+}
+
 // AI 渠道
 
 export interface AiChannelDto {

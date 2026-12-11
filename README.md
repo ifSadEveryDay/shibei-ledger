@@ -127,7 +127,7 @@ npm run db:setup
 
 1. **截屏**：建议截取微信或支付宝的单笔账单详情页，以保留完整的金额、时间、商户与付款方式信息。
 2. **从图像中提取文本**：提取截屏中的原始文字。
-3. **获取 URL 内容**：向 `https://<你的域名>/api/transactions/ocr` 发送 `POST` 请求，请求头添加 `Authorization: Bearer <令牌>`（也支持 `X-Api-Key: <令牌>`）和 `Content-Type: application/json`，请求体选择 JSON，传入 `ocrText`（设为「图像中的文本」）以及可选布尔字段 `dryRun`（正式记账填 `False`）。同日已有同类型、同金额且备注相同（或无备注）的账目时，接口不会入账并返回「疑似重复」提示；确需记账时传 `force` 为 `True`。
+3. **获取 URL 内容**：向 `https://<你的域名>/api/transactions/ocr` 发送 `POST` 请求，请求头添加 `Authorization: Bearer <令牌>`（也支持 `X-Api-Key: <令牌>`）和 `Content-Type: application/json`，请求体选择 JSON，传入 `ocrText`（设为「图像中的文本」）以及可选布尔字段 `dryRun`（正式记账填 `False`）。同日已有同类型、同金额且备注相同（或无备注）的账目时，接口不会入账并返回「疑似重复」提示；确需记账时传 `force` 为 `True`。截取微信或支付宝的账单列表页时传 `multi` 为 `True`，可一次识别并记下整屏的多笔交易（单张最多 30 笔，重复项逐笔跳过）。
 4. **获取词典值并显示通知**：在「URL 的内容」中获取 `summary` 的值，并通过「显示通知」展示。入账成功时返回记账摘要，接口异常时返回错误说明。
 
 <p align="center">

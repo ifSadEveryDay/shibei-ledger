@@ -127,6 +127,8 @@ export const ocrTransactionCreateSchema = z
     dryRun: z.boolean().default(false),
     /** 跳过疑似重复检查 */
     force: z.boolean().default(false),
+    /** 账单列表截图，一次识别多笔 */
+    multi: z.boolean().default(false),
     occurredOn: dateKey.optional(),
     accountId: uuid.optional(),
     defaultAccountId: uuid.optional(),
@@ -136,6 +138,7 @@ export const ocrTransactionCreateSchema = z
     ocrText: (value.ocrText && value.ocrText.length > 0 ? value.ocrText : value.text ?? '').trim(),
     dryRun: value.dryRun,
     force: value.force,
+    multi: value.multi,
     occurredOn: value.occurredOn,
     accountId: value.accountId,
     defaultAccountId: value.defaultAccountId,

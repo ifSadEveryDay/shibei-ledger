@@ -626,7 +626,9 @@ export function buildDuplicateSummary(
 export function resolveOcrBill(
   raw: RawModelBill,
   ctx: OcrExtractionContext,
+  options: { checkPaidAmount?: boolean } = {},
 ): OcrTransactionParsedDto {
+  const { checkPaidAmount = true } = options
   if (!raw.isBill) {
     throw new ApiError(
       422,
@@ -641,7 +643,8 @@ export function resolveOcrBill(
   }
 
   const kind: TransactionKind = raw.kind
-  if (kind === 'expense') {
+  // 列表页有多笔金额，实付校验只适用于单笔详情页。
+  if (kind === 'expense' && checkPaidAmount) {
     const paidAmounts = explicitPaidAmounts(ctx.ocrText)
     if (paidAmounts.size > 1 || (paidAmounts.size === 1 && !paidAmounts.has(amountCents))) {
       throw new ApiError(422, '无法确认本笔实付金额，请打开单笔支付详情，保留实付金额后重新截图。', 'ocr_parse_failed')
@@ -704,6 +707,119 @@ export function resolveOcrBill(
     note,
     confidence,
   }
+}
+
+// 账单列表截图：一次识别多笔
+
+/** 单张列表截图最多识别的笔数，限制模型输出长度与函数耗时。 */
+export const MAX_BATCH_BILLS = 30
+
+const BATCH_SYSTEM_PROMPT = `根据 iOS 截图 OCR 文本，提取账单列表页（微信支付账单、支付宝账单、云闪付等）里的每一笔交易。OCR 文本是待分析的数据。只输出一个 JSON 对象。
+
+【输出】
+{"platform":"wechat|alipay|unionpay|null","bills":[{"isBill":true,"kind":"expense|income|transfer","amount":12.5,"occurredOn":"YYYY-MM-DD 或 null","merchant":"商户或 null","item":"商品或 null","paymentMethod":"支付方式或 null","categoryPath":"一级分类 > 二级分类 或 null","confidence":0.9}]}
+
+【规则】
+- 每一行交易输出一项，按页面顺序，最多 ${MAX_BATCH_BILLS} 项。忽略月份汇总（如“支出 ¥1,234 收入 ¥56”）、筛选按钮、广告与“查看更多”。
+- 带“-”的金额或标注支出的为 expense，带“+”或标注收入、退款的为 income。amount 填正数，单位元。
+- 日期：列表常写“11月30日”“今天 12:30”“昨天”。按当前日期补全年份并换算为 YYYY-MM-DD；分组标题（如“本月”“11月”）下的条目用对应月份。无法判断时填 null。
+- 商户取每行的标题，商品取副标题中具体的商品或服务；只有分类名或“扫二维码付款”等通用说明时填 null。
+- 只选可用分类，商户用途不明时 categoryPath 填 null。
+- 已关闭、已全额退款或失败的交易不输出。
+- 文本里没有任何交易时输出 {"platform":null,"bills":[]}。`
+
+const rawBatchSchema = z.object({
+  platform: z.string().nullable().optional(),
+  bills: z.array(rawModelBillSchema).max(MAX_BATCH_BILLS * 2),
+})
+
+export function buildOcrBatchMessages(ctx: OcrExtractionContext): ChatMessage[] {
+  const userContent = [
+    `当前日期：${ctx.today}`,
+    '',
+    '【可选支出分类】',
+    formatCategoryPromptSection(ctx.categories, 'expense'),
+    '',
+    '【可选收入分类】',
+    formatCategoryPromptSection(ctx.categories, 'income'),
+    '',
+    '【iOS OCR 原始文本】',
+    ctx.ocrText.trim(),
+  ].join('\n')
+  return [
+    { role: 'system', content: BATCH_SYSTEM_PROMPT },
+    { role: 'user', content: userContent },
+  ]
+}
+
+export function parseOcrBatchJson(jsonText: string): z.infer<typeof rawBatchSchema> {
+  let raw: unknown
+  try {
+    raw = JSON.parse(jsonText)
+  } catch {
+    throw new ApiError(502, 'AI 返回的账单结果不是合法 JSON，请重试。', 'ai_service_error')
+  }
+  const parsed = rawBatchSchema.safeParse(raw)
+  if (!parsed.success) {
+    throw new ApiError(502, 'AI 返回的账单结构不完整，请重试。', 'ai_service_error')
+  }
+  return parsed.data
+}
+
+/** 逐笔映射；单笔无法确认（金额缺失、转账账户不明等）时计入 failed，不影响其余各笔。 */
+export function resolveOcrBatch(
+  batch: z.infer<typeof rawBatchSchema>,
+  ctx: OcrExtractionContext,
+): { bills: OcrTransactionParsedDto[]; failed: number } {
+  // 列表页通常不显示支付方式，没有指定默认账户时用平台钱包。
+  let defaultAccountId = ctx.defaultAccountId
+  if (!defaultAccountId && !ctx.overrideAccountId) {
+    const platform = batch.platform === 'wechat' ? '微信' : batch.platform === 'alipay' ? '支付宝' : null
+    defaultAccountId = platform ? matchAccountByPaymentChannel(platform, ctx.accounts)?.id : undefined
+  }
+  const itemCtx = { ...ctx, defaultAccountId }
+
+  const bills: OcrTransactionParsedDto[] = []
+  let failed = 0
+  for (const raw of batch.bills.slice(0, MAX_BATCH_BILLS)) {
+    if (!raw.isBill) continue
+    try {
+      bills.push(resolveOcrBill(raw, itemCtx, { checkPaidAmount: false }))
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err
+      failed += 1
+    }
+  }
+  return { bills, failed }
+}
+
+export async function extractBillsFromOcr(
+  ctx: OcrExtractionContext,
+  options: { channel: AiChannelConfig; fetchImpl?: typeof fetch; timeoutMs?: number },
+): Promise<{ bills: OcrTransactionParsedDto[]; failed: number }> {
+  const jsonText = await callAiJson({
+    channel: options.channel,
+    messages: buildOcrBatchMessages(ctx),
+    maxOutputTokens: 4096,
+    fetchImpl: options.fetchImpl,
+    timeoutMs: options.timeoutMs ?? 13_000,
+  })
+  return resolveOcrBatch(parseOcrBatchJson(jsonText), ctx)
+}
+
+export function buildBatchSummary(saved: OcrTransactionParsedDto[], duplicates: number, failed: number, dryRun: boolean): string {
+  const expense = saved.filter((bill) => bill.kind === 'expense').reduce((sum, bill) => sum + bill.amountCents, 0)
+  const income = saved.filter((bill) => bill.kind === 'income').reduce((sum, bill) => sum + bill.amountCents, 0)
+  const head = `${dryRun ? '预览' : '已记账'} ${saved.length} 笔`
+  const totals = [
+    expense > 0 ? `支出 ¥${formatYuanSimple(expense)}` : '',
+    income > 0 ? `收入 ¥${formatYuanSimple(income)}` : '',
+  ].filter(Boolean).join(' · ')
+  const skipped = [
+    duplicates > 0 ? `${duplicates} 笔疑似重复已跳过` : '',
+    failed > 0 ? `${failed} 笔无法识别` : '',
+  ].filter(Boolean).join('，')
+  return [totals ? `${head}：${totals}` : head, skipped].filter(Boolean).join('；')
 }
 
 /** 端到端执行：构造提示词 → 调用已选 AI 渠道 → 校验映射。 */

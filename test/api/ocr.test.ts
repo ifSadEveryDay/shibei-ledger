@@ -3,8 +3,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { TransactionDto } from '../../shared/contracts.ts'
 import type { ApiRequest, ApiResponse } from '../../server/_lib/http.ts'
 import {
+  buildBatchSummary,
+  buildOcrBatchMessages,
   buildOcrBillMessages,
   buildOcrSummary,
+  parseOcrBatchJson,
+  resolveOcrBatch,
   normalizeDateKey,
   parseAmountToCents,
   parseOcrModelJson,
@@ -28,6 +32,7 @@ const {
   mockFindDuplicate,
   mockReadSession,
   mockExtractBill,
+  mockExtractBills,
 } = vi.hoisted(() => ({
   mockSelect: vi.fn(),
   mockInsert: vi.fn(),
@@ -35,6 +40,7 @@ const {
   mockFindDuplicate: vi.fn(),
   mockReadSession: vi.fn(),
   mockExtractBill: vi.fn(),
+  mockExtractBills: vi.fn(),
 }))
 
 vi.mock('../../server/_lib/db.ts', async (importOriginal) => ({
@@ -62,6 +68,8 @@ vi.mock('../../server/_lib/ocr-bill.ts', async (importOriginal) => {
     ...actual,
     extractBillFromOcr: (...args: Parameters<typeof actual.extractBillFromOcr>) =>
       mockExtractBill(...args),
+    extractBillsFromOcr: (...args: Parameters<typeof actual.extractBillsFromOcr>) =>
+      mockExtractBills(...args),
   }
 })
 
@@ -175,6 +183,7 @@ beforeEach(() => {
   mockFindDuplicate.mockReset().mockResolvedValue(null)
   mockReadSession.mockReset().mockResolvedValue(null)
   mockExtractBill.mockReset()
+  mockExtractBills.mockReset()
 
   vi.spyOn(console, 'info').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -360,6 +369,38 @@ describe('OCR 账单提示词与结果映射引擎', () => {
     expect(messages.at(-1)?.content).toContain('交通 > 打车、单车')
     expect(messages.at(-1)?.content).toContain('- 微信钱包 (ewallet)')
     expect(messages.at(-1)?.content).toContain('拼多多\n-29.49\n零钱')
+  })
+
+  test('列表截图：逐笔映射，平台钱包兜底账户，单笔失败只计数', () => {
+    const ctx = {
+      ocrText: '账单\n美团 -28.50\n瑞幸 -9.90\n实付 28.50\n实付 9.90',
+      today: '2026-12-05',
+      categories: SAMPLE_CATEGORIES,
+      accounts: SAMPLE_ACCOUNTS,
+    }
+    const messages = buildOcrBatchMessages(ctx)
+    expect(messages[0]?.content).toContain('每一行交易输出一项')
+    expect(messages.at(-1)?.content).toContain('当前日期：2026-12-05')
+
+    const result = resolveOcrBatch(parseOcrBatchJson(JSON.stringify({
+      platform: 'wechat',
+      bills: [
+        { kind: 'expense', amount: 28.5, occurredOn: '2026-12-04', merchant: '美团', categoryPath: '餐饮' },
+        { kind: 'expense', amount: '9.90', occurredOn: null, merchant: '瑞幸' },
+        { kind: 'expense', amount: null, merchant: '坏数据' },
+        { kind: 'transfer', amount: 10, merchant: '转账' },
+        { isBill: false, kind: 'expense', amount: 1 },
+      ],
+    })), ctx)
+
+    expect(result.failed).toBe(2)
+    expect(result.bills.map((bill) => [bill.amountCents, bill.accountId, bill.occurredOn, bill.dateFallback])).toEqual([
+      [2850, 'acc-wechat', '2026-12-04', false],
+      [990, 'acc-wechat', '2026-12-05', true],
+    ])
+    expect(result.bills[0]!.categoryId).toBe('cat-dining')
+    expect(buildBatchSummary(result.bills, 0, 0, false)).toBe('已记账 2 笔：支出 ¥38.40')
+    expect(() => parseOcrBatchJson('{"bills": "x"}')).toThrow(/结构不完整/)
   })
 
   test('少样本覆盖分栏账单、电商多价格和带优惠与广告的单车订单', () => {
@@ -786,6 +827,55 @@ describe('POST /api/transactions/ocr 接口行为', () => {
     expect(forced.body.saved).toBe(true)
     expect(forced.body.duplicateOf).toBeNull()
     expect(mockFindDuplicate).not.toHaveBeenCalled()
+  })
+
+  test('multi 模式逐笔查重后一次写入，重复项不写库', async () => {
+    const second = { ...sampleParsed, amountCents: 1200, note: '瑞幸', merchant: '瑞幸', item: null }
+    mockExtractBills.mockResolvedValueOnce({ bills: [sampleParsed, second], failed: 1 })
+    mockFindDuplicate.mockResolvedValueOnce(sampleDto).mockResolvedValueOnce(null)
+    const values = vi.fn(async () => [])
+    mockInsert.mockReturnValueOnce({ values })
+    mockLoadTransaction.mockResolvedValueOnce({ ...sampleDto, id: 'new', amountCents: 1200 })
+
+    const response = await callEndpoint({
+      headers: { authorization: `Bearer ${ACCESS_KEY}` },
+      body: { ocrText: '账单列表', multi: true },
+      ip: '10.0.1.4',
+    })
+
+    expect(response.status).toBe(201)
+    expect(mockExtractBill).not.toHaveBeenCalled()
+    expect(response.body).toMatchObject({ saved: 1, duplicates: 1, failed: 1 })
+    expect(response.body.items[0].duplicateOf).toEqual(sampleDto)
+    expect(response.body.items[1].transaction.amountCents).toBe(1200)
+    expect(response.body.summary).toBe('已记账 1 笔：支出 ¥12.00；1 笔疑似重复已跳过，1 笔无法识别')
+    const written = (values.mock.calls[0] as unknown as [Array<{ id: string; amountCents: number }>])[0]
+    expect(written).toHaveLength(1)
+    expect(written[0]!.amountCents).toBe(1200)
+    expect(mockLoadTransaction).toHaveBeenCalledWith(written[0]!.id)
+  })
+
+  test('multi 预览不写库；一笔都没识别到时返回 422', async () => {
+    mockExtractBills.mockResolvedValueOnce({ bills: [sampleParsed], failed: 0 })
+    const dry = await callEndpoint({
+      headers: { authorization: `Bearer ${ACCESS_KEY}` },
+      body: { ocrText: '账单列表', multi: true, dryRun: true },
+      ip: '10.0.1.5',
+    })
+    expect(dry.status).toBe(200)
+    expect(dry.body.saved).toBe(0)
+    expect(dry.body.summary).toBe('预览 1 笔：支出 ¥49.90')
+    expect(mockInsert).not.toHaveBeenCalled()
+
+    queueOcrSelects()
+    mockExtractBills.mockResolvedValueOnce({ bills: [], failed: 2 })
+    const empty = await callEndpoint({
+      headers: { authorization: `Bearer ${ACCESS_KEY}` },
+      body: { ocrText: '广告页', multi: true },
+      ip: '10.0.1.6',
+    })
+    expect(empty.status).toBe(422)
+    expect(empty.body.code).toBe('ocr_parse_failed')
   })
 
   test('幂等重试时重复检查排除自身 ID', async () => {
