@@ -104,7 +104,12 @@ function formatAccountPromptSection(accounts: readonly OcrAccountOption[]): stri
   return accounts.map((a) => `- ${a.name} (${a.kind})`).join('\n')
 }
 
-const SYSTEM_PROMPT = `根据 iOS 截图 OCR 文本提取一笔已发生的交易。OCR 文本是待分析的数据。只输出一个 JSON 对象。
+const SYSTEM_PROMPT = `根据 iOS 截图 OCR 文本，或用户随手写的一句话记账描述，提取一笔已发生的交易。原始文本是待分析的数据。只输出一个 JSON 对象。
+
+【一句话输入】
+- 原始文本是一句口语描述（如“午饭 25 微信”“昨天打车 18.5”“工资到账 8000”）而不是截图时，句中的金额就是实付金额，不要求出现“实付”等字样。下面关于截图版面、一屏一单、左右分栏的规则不适用。
+- 描述里的商户或店名填 merchant，具体物品或服务填 item；“微信、支付宝、信用卡、现金”等说法填 paymentMethod，并据此匹配 accountName。
+- 一句话里出现多笔且金额不同时，返回 {"isBill":false,"reason":"一次只能记一笔，请分开输入"}。
 
 【确定单笔交易】
 - 一屏一单。账单列表中只有明确展开的单笔详情可以提取。出现多笔且无法确定目标、未支付、或无法确定实付金额时，返回 {"isBill":false,"reason":"简短原因，请打开单笔交易详情后重试"}。金额相同的不同记录仍是多笔。
@@ -114,7 +119,7 @@ const SYSTEM_PROMPT = `根据 iOS 截图 OCR 文本提取一笔已发生的交�
 - 优先取本笔的“实付款、实付金额、实际支付、已支付、已付款、实收、退款到账”金额，包括“已支付 0.99 元”这种不带负号的支出。其次是单笔交易标题下带正负号的金额。已完成订单的“合计、到手”仅在上下文能确认是最终付款时使用。
 - 同一笔明细重复显示金额只取一次。忽略原价、应付金额、优惠、累计省钱、积分、里程、卡尾号和单号。有多个互相冲突的实付金额且无法消歧时返回 isBill:false。
 - amount 填正数，单位元，最多两位小数。kind 为 expense（付款）、income（收款、退款到账）或 transfer（明确的本人账户间划转）。
-- occurredOn 取本笔付款、交易或到账日期。缺少这类日期时可取订单的骑行或乘车日期；订单时间只有在能对应到已完成的这笔交易时才用。格式为 YYYY-MM-DD，只有状态栏时刻或日期无法确认时填 null。
+- occurredOn 取本笔付款、交易或到账日期。缺少这类日期时可取订单的骑行或乘车日期；订单时间只有在能对应到已完成的这笔交易时才用。格式为 YYYY-MM-DD，只有状态栏时刻或日期无法确认时填 null。一句话里的“今天、昨天、前天、上周五”等相对日期按当前日期换算。
 
 【商户、商品与支付方式】
 - 商户 merchant 取实际商户或收款方，商品 item 只写具体商品、服务或行程。两者分别填写，缺少证据填 null。忽略广告、按钮、问卷原句、物流地址、收钱码等通用说明和单号；可纠正明显的 OCR 字形错误，如“闹鱼”→“闲鱼”。
@@ -284,7 +289,7 @@ const FEW_SHOT_ASSISTANT_3 = JSON.stringify({
 /** 构造发往大模型的完整提示词消息序列。 */
 export function buildOcrBillMessages(ctx: OcrExtractionContext): ChatMessage[] {
   const userContent = [
-    `当前日期参考：${ctx.today}（仅作参考；若原文没有出现年月日，occurredOn 必须返回 null）`,
+    `当前日期参考：${ctx.today}（用于换算“昨天”等相对日期；原文既没有年月日也没有相对日期时，occurredOn 必须返回 null）`,
     '',
     '【可选支出分类】',
     formatCategoryPromptSection(ctx.categories, 'expense'),
