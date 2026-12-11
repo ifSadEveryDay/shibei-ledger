@@ -8,6 +8,9 @@ import type {
   AccountsResponse,
   ApiTokenCreateResponse,
   ApiTokensResponse,
+  BillImportResponse,
+  BillImportRow,
+  BillSource,
   AiChannelDto,
   AiChannelsResponse,
   AiChannelTestResponse,
@@ -191,6 +194,13 @@ export const queries = {
       method: 'POST',
       body: JSON.stringify(clean(input)),
       signal: AbortSignal.timeout(18_000),
+    }),
+
+  importBill: (source: BillSource, rows: BillImportRow[]) =>
+    apiFetch<BillImportResponse>('/api/import', {
+      method: 'POST',
+      body: JSON.stringify({ source, rows }),
+      signal: AbortSignal.timeout(30_000),
     }),
 
   restoreCatalog: (catalog: unknown) =>

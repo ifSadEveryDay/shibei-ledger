@@ -385,6 +385,33 @@ export interface WidgetSummaryResponse {
   text: string
 }
 
+// 账单导入
+
+export type BillSource = 'wechat' | 'alipay'
+
+/** 浏览器从账单文件解析出的一笔记录，账户与分类由服务端匹配。 */
+export interface BillImportRow {
+  /** 平台交易单号；没有时为内容摘要 */
+  externalId: string
+  kind: 'expense' | 'income'
+  amountCents: number
+  occurredOn: string
+  counterparty: string
+  item: string
+  /** 支付方式，如「零钱」「招商银行储蓄卡(1234)」 */
+  method: string
+  /** 平台的交易分类或交易类型 */
+  hint: string
+}
+
+export interface BillImportResponse {
+  inserted: number
+  /** 之前已导入过的记录 */
+  alreadyImported: number
+  /** 与已有手动或自动记账同日、同类型、同金额，视为同一笔 */
+  duplicates: number
+}
+
 // 备份恢复
 
 /** 第一步恢复账户、分类、周期规则与预算，返回备份 ID 到库内 ID 的映射。 */

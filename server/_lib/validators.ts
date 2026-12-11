@@ -366,6 +366,28 @@ export const apiTokenCreateSchema = z.object({
 })
 
 //
+// 账单导入
+//
+
+export const BILL_IMPORT_BATCH_SIZE = 500
+
+const billText = (max: number) => z.string().trim().max(max).default('')
+
+export const billImportSchema = z.object({
+  source: z.enum(['wechat', 'alipay']),
+  rows: z.array(z.object({
+    externalId: z.string().trim().min(1).max(200),
+    kind: z.enum(['expense', 'income']),
+    amountCents,
+    occurredOn: dateKey,
+    counterparty: billText(100),
+    item: billText(200),
+    method: billText(100),
+    hint: billText(50),
+  })).min(1).max(BILL_IMPORT_BATCH_SIZE),
+})
+
+//
 // 备份恢复
 //
 

@@ -21,6 +21,7 @@ import AiChannelSection from '@/components/settings/AiChannelSection.vue'
 import ApiTokenSection from '@/components/settings/ApiTokenSection.vue'
 import BudgetSection from '@/components/settings/BudgetSection.vue'
 import ExportSection from '@/components/settings/ExportSection.vue'
+import ImportSection from '@/components/settings/ImportSection.vue'
 import RecurringSection from '@/components/settings/RecurringSection.vue'
 
 interface HealthResponse {
@@ -340,6 +341,11 @@ async function logout(): Promise<void> {
       <!-- 访问令牌 -->
       <ReceiptPaper flush>
         <ApiTokenSection />
+      </ReceiptPaper>
+
+      <!-- 导入账单 -->
+      <ReceiptPaper>
+        <ImportSection />
       </ReceiptPaper>
 
       <!-- 导出 -->

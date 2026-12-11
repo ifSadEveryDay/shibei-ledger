@@ -52,7 +52,7 @@ const rawModelBillSchema = z.object({
 
 export type RawModelBill = z.infer<typeof rawModelBillSchema>
 
-interface CategoryEntry {
+export interface CategoryEntry {
   id: string
   name: string
   kind: CategoryKind
@@ -62,7 +62,7 @@ interface CategoryEntry {
   seedKey: string | null
 }
 
-function buildCategoryCatalog(categories: readonly OcrCategoryOption[]): CategoryEntry[] {
+export function buildCategoryCatalog(categories: readonly OcrCategoryOption[]): CategoryEntry[] {
   const byId = new Map(categories.map((c) => [c.id, c]))
   return categories.map((cat) => {
     const parent = cat.parentId ? byId.get(cat.parentId) ?? null : null
@@ -392,7 +392,7 @@ function normalizeToken(value: string): string {
   return value.toLowerCase().replace(/[\s()（）[\]【】\-·>›/]+/g, '')
 }
 
-function resolveCategory(
+export function resolveCategory(
   kind: TransactionKind,
   categoryPath: string | null | undefined,
   catalog: readonly CategoryEntry[],
@@ -491,7 +491,7 @@ function matchAccountByName(
   return null
 }
 
-function matchAccountByPaymentChannel(
+export function matchAccountByPaymentChannel(
   paymentMethod: string | null | undefined,
   accounts: readonly OcrAccountOption[],
 ): OcrAccountOption | null {
