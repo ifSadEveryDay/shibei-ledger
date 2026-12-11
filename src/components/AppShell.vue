@@ -1,12 +1,26 @@
 <script setup lang="ts">
 /** 应用布局，内容最大宽度为 400px，记账面板常驻。 */
 import { ref, watch } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import AppNav from '@/components/AppNav.vue'
 import TxnSheet from '@/components/TxnSheet.vue'
 import OfflineStatus from '@/components/OfflineStatus.vue'
+import { openTxnSheet } from '@/composables/useTxnSheet'
 
 const route = useRoute()
+const router = useRouter()
+
+/** 快速记账深链：?add=1 打开记账面板，随后移除参数，避免刷新或返回时重复弹出。 */
+watch(
+  () => route.query.add,
+  (add) => {
+    if (add !== '1') return
+    openTxnSheet()
+    const { add: _add, ...rest } = route.query
+    void router.replace({ query: rest })
+  },
+  { immediate: true },
+)
 const pageOffset = ref(24)
 const pages = ['overview', 'ledger', 'stats', 'settings']
 watch(() => route.name, (next, previous) => {
