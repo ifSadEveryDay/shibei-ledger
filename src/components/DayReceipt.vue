@@ -52,6 +52,7 @@ const dayIncome = computed(() => props.group.incomeCents)
               : transaction.accountName
           "
           :note="transaction.note || null"
+          :tags="transaction.tags"
           :amount-cents="transaction.amountCents"
           :kind="transaction.kind"
         />

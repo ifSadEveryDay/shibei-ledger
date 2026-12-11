@@ -11,6 +11,8 @@ const props = defineProps<{
   account?: string | null
   /** 次级信息：备注 */
   note?: string | null
+  /** 次级信息：标签，接在备注之后 */
+  tags?: readonly string[]
   /** 无符号金额，单位为整数分，显示符号由 kind 决定。 */
   amountCents: number
   kind: TransactionKind
@@ -28,6 +30,7 @@ const detail = computed(() => {
   const parts: string[] = []
   if (props.account) parts.push(props.account)
   if (props.note) parts.push(props.note)
+  if (props.tags?.length) parts.push(props.tags.map((tag) => `#${tag}`).join(' '))
   return parts.join(' · ')
 })
 </script>

@@ -46,6 +46,10 @@ const accountId = ref<string | null>(null)
 const toAccountId = ref<string | null>(null)
 const occurredOn = ref(toDateKey(new Date()))
 const note = ref('')
+/** 已选标签与正在输入的标签 */
+const tags = ref<string[]>([])
+const tagInput = ref('')
+const MAX_TAGS = 10
 
 const saving = ref(false)
 const confirmingDelete = ref(false)
@@ -112,6 +116,8 @@ watch(open, (isOpen) => {
     toAccountId.value = txn.toAccountId
     occurredOn.value = txn.occurredOn
     note.value = txn.note
+    tags.value = [...(txn.tags ?? [])]
+    tagInput.value = ''
     void ledger.ensure()
     return
   }
@@ -123,6 +129,8 @@ watch(open, (isOpen) => {
   toAccountId.value = null
   occurredOn.value = toDateKey(new Date())
   note.value = ''
+  tags.value = []
+  tagInput.value = ''
 
   // 先取一次。数据已经加载好时它就是同步可用的，界面不会闪一下「未选择」。
   accountId.value = readLastAccountId() ?? ledger.activeAccounts[0]?.id ?? null
@@ -165,6 +173,18 @@ async function parseQuickText(): Promise<void> {
   } finally {
     quickParsing.value = false
   }
+}
+
+/** 回车添加标签：去掉空白与开头的 #，重复或超出上限时忽略。 */
+function addTag(): void {
+  const tag = tagInput.value.trim().replace(/^#+/, '').slice(0, 20)
+  tagInput.value = ''
+  if (!tag || tags.value.includes(tag) || tags.value.length >= MAX_TAGS) return
+  tags.value.push(tag)
+}
+
+function removeTag(tag: string): void {
+  tags.value = tags.value.filter((item) => item !== tag)
 }
 
 // 金额
@@ -275,6 +295,7 @@ async function save(): Promise<void> {
     accountId: accountId.value,
     toAccountId: kind.value === 'transfer' ? toAccountId.value : null,
     note: note.value.trim(),
+    tags: tags.value,
   }
 
   try {
@@ -287,6 +308,7 @@ async function save(): Promise<void> {
         accountId: payload.accountId,
         toAccountId: payload.toAccountId,
         note: payload.note,
+        tags: payload.tags,
       })
       toast.success(online.value ? '已修改' : '已修改，联网后同步')
     } else {
@@ -479,6 +501,30 @@ async function remove(): Promise<void> {
           class="w-full bg-transparent py-2.5 text-base text-ink placeholder:text-ink-faint focus-visible:shadow-[inset_0_-2px_0_var(--ink)] focus-visible:outline-none"
           @keydown.enter="save"
         />
+
+        <!-- 标签：回车添加，点击已有标签移除。 -->
+        <div class="flex flex-wrap items-center gap-1.5 pb-2">
+          <button
+            v-for="tag in tags"
+            :key="tag"
+            type="button"
+            class="cursor-pointer rounded-sm border border-rule-soft px-1.5 py-0.5 text-[0.75rem] leading-none text-ink-soft transition-colors hover:border-ink hover:text-ink"
+            :aria-label="`移除标签 ${tag}`"
+            @click="removeTag(tag)"
+          >
+            #{{ tag }} ×
+          </button>
+          <input
+            v-if="tags.length < MAX_TAGS"
+            v-model="tagInput"
+            type="text"
+            maxlength="20"
+            placeholder="添加标签，回车确认"
+            aria-label="添加标签"
+            class="min-w-24 flex-1 bg-transparent py-1 text-[0.8125rem] text-ink placeholder:text-ink-faint focus-visible:outline-none"
+            @keydown.enter.prevent="addTag"
+          />
+        </div>
       </div>
 
       <!-- 字段：标签在上、值在下-->
