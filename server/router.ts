@@ -24,6 +24,9 @@ import summary from './summary.ts'
 import transactions from './transactions/index.ts'
 import ocrTransaction from './transactions/ocr.ts'
 import transaction from './transactions/[id].ts'
+import tokens from './tokens/index.ts'
+import token from './tokens/[id].ts'
+import widget from './widget.ts'
 import { json, type ApiRequest, type ApiResponse, type Handler } from './_lib/http.ts'
 
 const exactRoutes = new Map<string, Handler>([
@@ -46,6 +49,8 @@ const exactRoutes = new Map<string, Handler>([
   ['summary', summary],
   ['transactions', transactions],
   ['transactions/ocr', ocrTransaction],
+  ['tokens', tokens],
+  ['widget', widget],
 ])
 
 const resourceRoutes = new Map<string, Handler>([
@@ -55,6 +60,7 @@ const resourceRoutes = new Map<string, Handler>([
   ['categories', category],
   ['recurring', recurringRule],
   ['transactions', transaction],
+  ['tokens', token],
 ])
 
 export interface ApiRoute {

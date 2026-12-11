@@ -15,6 +15,15 @@ export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number]
 export const AI_PROTOCOLS = ['openai-compatible', 'openai', 'anthropic'] as const
 export type AiProtocol = (typeof AI_PROTOCOLS)[number]
 
+/** 外部令牌权限：ocr 只能自动记账写入，read 只能读取摘要。 */
+export const API_TOKEN_SCOPES = ['ocr', 'read'] as const
+export type ApiTokenScope = (typeof API_TOKEN_SCOPES)[number]
+
+export const API_TOKEN_SCOPE_LABELS: Record<ApiTokenScope, string> = {
+  ocr: '自动记账',
+  read: '只读摘要',
+}
+
 /** 账户类型的中文名，界面直接取用 */
 export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
   cash: '现金',

@@ -18,6 +18,7 @@ import { useSessionStore } from '@/stores/session'
 import { ACCOUNT_KIND_LABELS } from '@shared/domain'
 import type { AccountDto, CategoryDto, CategoryNodeDto } from '@shared/contracts'
 import AiChannelSection from '@/components/settings/AiChannelSection.vue'
+import ApiTokenSection from '@/components/settings/ApiTokenSection.vue'
 import BudgetSection from '@/components/settings/BudgetSection.vue'
 import ExportSection from '@/components/settings/ExportSection.vue'
 import RecurringSection from '@/components/settings/RecurringSection.vue'
@@ -334,6 +335,11 @@ async function logout(): Promise<void> {
       <!-- AI 渠道 -->
       <ReceiptPaper flush>
         <AiChannelSection />
+      </ReceiptPaper>
+
+      <!-- 访问令牌 -->
+      <ReceiptPaper flush>
+        <ApiTokenSection />
       </ReceiptPaper>
 
       <!-- 导出 -->

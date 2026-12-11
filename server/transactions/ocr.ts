@@ -2,7 +2,7 @@
 import type { OcrTransactionResponse } from '../../shared/contracts.ts'
 import { transactions } from '../../db/schema.ts'
 import { loadActiveAiChannel, loadActiveCatalog } from '../_lib/ai-channels.ts'
-import { readSession, verifyAccessKey } from '../_lib/auth.ts'
+import { authenticateExternal } from '../_lib/api-tokens.ts'
 import { db } from '../_lib/db.ts'
 import {
   buildOcrSummary,
@@ -10,42 +10,12 @@ import {
 } from '../_lib/ocr-bill.ts'
 import { todayInAppZone } from '../_lib/period.ts'
 import { loadTransaction } from '../_lib/queries.ts'
-import { assertLoginAllowed, recordLoginFailure, recordLoginSuccess } from '../_lib/rate-limit.ts'
 import { ApiError, json, parseBody, route, type ApiRequest, type ApiResponse } from '../_lib/route.ts'
 import { ocrTransactionCreateSchema } from '../_lib/validators.ts'
 
-function extractHeaderApiKey(req: ApiRequest): string | null {
-  const authorization = req.headers.authorization
-  if (typeof authorization === 'string') {
-    const match = authorization.match(/^Bearer\s+(.+)$/i)
-    if (match?.[1]?.trim()) return match[1].trim()
-  }
-
-  const headerKey = req.headers['x-api-key']
-  const single = Array.isArray(headerKey) ? headerKey[0] : headerKey
-  if (typeof single === 'string' && single.trim()) return single.trim()
-
-  return null
-}
-
-/** 支持 Bearer / X-Api-Key（供 iOS 快捷指令）或已登录会话 Cookie。 */
+/** 支持自动记账令牌、旧的访问密钥（Bearer / X-Api-Key）或已登录会话 Cookie。 */
 async function authenticateOcrRequest(req: ApiRequest, res: ApiResponse): Promise<void> {
-  const apiKey = extractHeaderApiKey(req)
-  if (apiKey !== null) {
-    assertLoginAllowed(req)
-    const ok = await verifyAccessKey(apiKey)
-    if (!ok) {
-      recordLoginFailure(req)
-      throw new ApiError(401, '访问密钥无效', 'unauthorized')
-    }
-    recordLoginSuccess(req)
-    return
-  }
-
-  const session = await readSession(req, res)
-  if (!session) {
-    throw new ApiError(401, '需要先登录或携带有效的访问密钥', 'unauthorized')
-  }
+  await authenticateExternal(req, res, { scope: 'ocr', allowAccessKey: true, allowSession: true })
 }
 
 export default route(

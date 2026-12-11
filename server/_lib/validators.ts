@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   ACCOUNT_KINDS,
   AI_PROTOCOLS,
+  API_TOKEN_SCOPES,
   CATEGORY_KINDS,
   RECURRENCE_FREQUENCIES,
   TRANSACTION_KINDS,
@@ -343,6 +344,19 @@ export const aiChannelTestSchema = z
   })
 
 export const aiReviewSchema = z.object({ month: monthKey.optional() })
+
+//
+// 外部访问令牌
+//
+
+export const apiTokenCreateSchema = z.object({
+  name: name(40, '令牌名'),
+  scope: z.enum(API_TOKEN_SCOPES),
+})
+
+export const widgetQuerySchema = z.object({
+  format: z.enum(['json', 'text']).default('json'),
+})
 
 //
 // 导出

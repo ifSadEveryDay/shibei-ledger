@@ -2,10 +2,12 @@
 import { api, apiFetch } from '@/lib/api'
 import { localDb } from '@/lib/offline-db'
 import { localQueries, onlineMutation, queueTransaction } from '@/lib/offline'
-import type { AiProtocol, RecurrenceFrequency, TransactionKind } from '@shared/domain'
+import type { AiProtocol, ApiTokenScope, RecurrenceFrequency, TransactionKind } from '@shared/domain'
 import type {
   AccountDto,
   AccountsResponse,
+  ApiTokenCreateResponse,
+  ApiTokensResponse,
   AiChannelDto,
   AiChannelsResponse,
   AiChannelTestResponse,
@@ -195,6 +197,13 @@ export const queries = {
       body: JSON.stringify(clean(input)),
       signal: AbortSignal.timeout(18_000),
     }),
+
+  apiTokens: () => api.get<ApiTokensResponse>('/api/tokens'),
+
+  createApiToken: (input: { name: string; scope: ApiTokenScope }) =>
+    api.post<ApiTokenCreateResponse>('/api/tokens', input),
+
+  deleteApiToken: (id: string) => api.delete<{ ok: true }>(`/api/tokens/${id}`),
 
   /** AI 看账只能在线调用，结果由调用方按月缓存。 */
   aiReview: (month: string) =>

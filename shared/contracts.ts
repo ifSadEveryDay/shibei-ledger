@@ -1,5 +1,12 @@
 /** 前后端共用的接口类型，仅包含类型定义。 */
-import type { AccountKind, AiProtocol, CategoryKind, RecurrenceFrequency, TransactionKind } from './domain.ts'
+import type {
+  AccountKind,
+  AiProtocol,
+  ApiTokenScope,
+  CategoryKind,
+  RecurrenceFrequency,
+  TransactionKind,
+} from './domain.ts'
 
 export interface AccountDto {
   id: string
@@ -340,6 +347,42 @@ export interface AiChannelTestResponse {
   durationMs: number
 }
 
+// 外部访问令牌
+
+export interface ApiTokenDto {
+  id: string
+  name: string
+  scope: ApiTokenScope
+  /** 明文前缀，例如 sbk_ab12 */
+  tokenPrefix: string
+  lastUsedAt: string | null
+  createdAt: string
+}
+
+export interface ApiTokensResponse {
+  tokens: ApiTokenDto[]
+}
+
+/** 创建令牌时唯一一次返回明文 */
+export interface ApiTokenCreateResponse {
+  token: ApiTokenDto
+  secret: string
+}
+
+/** GET /api/widget 的结果，供快捷指令或小组件脚本读取 */
+export interface WidgetSummaryResponse {
+  month: string
+  today: string
+  expenseCents: number
+  incomeCents: number
+  todayExpenseCents: number
+  /** 未设置总预算时为 null */
+  budgetCents: number | null
+  budgetRemainingCents: number | null
+  /** 已格式化的一行摘要，可直接显示 */
+  text: string
+}
+
 // AI 看账
 
 /** 点评语气，用于小票上的印章样式 */
@@ -395,6 +438,8 @@ export type ApiErrorCode =
   | 'budget_not_found'
   | 'recurring_not_found'
   | 'ai_channel_not_found'
+  | 'api_token_not_found'
+  | 'token_scope'
   | 'export_too_large'
   // 金额与转账形态
   | 'amount_invalid'

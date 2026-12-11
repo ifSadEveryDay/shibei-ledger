@@ -119,9 +119,11 @@ npm run db:setup
 
 ### iOS 快捷指令配置
 
+先在「设置 → 访问令牌」创建一个「自动记账」令牌。它只能调用自动记账接口，可随时吊销，泄露时不影响登录密钥。旧的 `APP_ACCESS_KEY` 仍兼容，但不再推荐。
+
 1. **截屏**：建议截取微信或支付宝的单笔账单详情页，以保留完整的金额、时间、商户与付款方式信息。
 2. **从图像中提取文本**：提取截屏中的原始文字。
-3. **获取 URL 内容**：向 `https://<你的域名>/api/transactions/ocr` 发送 `POST` 请求，请求头添加 `X-Api-Key: <APP_ACCESS_KEY>`（也支持 `Authorization: Bearer <APP_ACCESS_KEY>`）和 `Content-Type: application/json`，请求体选择 JSON，传入 `ocrText`（设为「图像中的文本」）以及可选布尔字段 `dryRun`（正式记账填 `False`）。
+3. **获取 URL 内容**：向 `https://<你的域名>/api/transactions/ocr` 发送 `POST` 请求，请求头添加 `Authorization: Bearer <令牌>`（也支持 `X-Api-Key: <令牌>`）和 `Content-Type: application/json`，请求体选择 JSON，传入 `ocrText`（设为「图像中的文本」）以及可选布尔字段 `dryRun`（正式记账填 `False`）。
 4. **获取词典值并显示通知**：在「URL 的内容」中获取 `summary` 的值，并通过「显示通知」展示。入账成功时返回记账摘要，接口异常时返回错误说明。
 
 <p align="center">
@@ -134,10 +136,14 @@ npm run db:setup
 
 ```bash
 curl -X POST https://<你的域名>/api/transactions/ocr \
-  -H "Authorization: Bearer <APP_ACCESS_KEY>" \
+  -H "Authorization: Bearer <令牌>" \
   -H "Content-Type: application/json" \
   -d '{"ocrText": "美团外卖 支出 28.50 招商银行储蓄卡", "dryRun": true}'
 ```
+
+### 小组件摘要
+
+在「设置 → 访问令牌」创建「只读摘要」令牌后，可用快捷指令或 Scriptable 请求 `GET https://<你的域名>/api/widget?format=text`（请求头 `Authorization: Bearer <令牌>`），返回一行当月支出、今日支出与预算剩余；去掉 `format=text` 返回 JSON。
 
 ## 离线与安全说明
 
