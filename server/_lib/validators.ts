@@ -125,6 +125,8 @@ export const ocrTransactionCreateSchema = z
     ocrText: z.string().trim().max(20_000, 'OCR 文本过长').optional(),
     text: z.string().trim().max(20_000, 'OCR 文本过长').optional(),
     dryRun: z.boolean().default(false),
+    /** 跳过疑似重复检查 */
+    force: z.boolean().default(false),
     occurredOn: dateKey.optional(),
     accountId: uuid.optional(),
     defaultAccountId: uuid.optional(),
@@ -133,6 +135,7 @@ export const ocrTransactionCreateSchema = z
     id: value.id,
     ocrText: (value.ocrText && value.ocrText.length > 0 ? value.ocrText : value.text ?? '').trim(),
     dryRun: value.dryRun,
+    force: value.force,
     occurredOn: value.occurredOn,
     accountId: value.accountId,
     defaultAccountId: value.defaultAccountId,

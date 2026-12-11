@@ -5,11 +5,12 @@ import { loadActiveAiChannel, loadActiveCatalog } from '../_lib/ai-channels.ts'
 import { authenticateExternal } from '../_lib/api-tokens.ts'
 import { db } from '../_lib/db.ts'
 import {
+  buildDuplicateSummary,
   buildOcrSummary,
   extractBillFromOcr,
 } from '../_lib/ocr-bill.ts'
 import { todayInAppZone } from '../_lib/period.ts'
-import { loadTransaction } from '../_lib/queries.ts'
+import { findDuplicateTransaction, loadTransaction } from '../_lib/queries.ts'
 import { ApiError, json, parseBody, route, type ApiRequest, type ApiResponse } from '../_lib/route.ts'
 import { ocrTransactionCreateSchema } from '../_lib/validators.ts'
 
@@ -50,12 +51,26 @@ export default route(
         { channel: activeChannel },
       )
 
-      if (input.dryRun) {
+      // 同一截图重复提交或已手动记过时先拦下，force 可跳过检查。
+      const duplicateOf = input.force
+        ? null
+        : await findDuplicateTransaction({
+            kind: parsed.kind,
+            amountCents: parsed.amountCents,
+            occurredOn: parsed.occurredOn,
+            note: parsed.note,
+            excludeId: input.id,
+          })
+
+      if (input.dryRun || duplicateOf) {
         const payload: OcrTransactionResponse = {
           saved: false,
           transaction: null,
           parsed,
-          summary: buildOcrSummary(parsed, false),
+          duplicateOf,
+          summary: duplicateOf
+            ? buildDuplicateSummary(parsed, duplicateOf)
+            : buildOcrSummary(parsed, false),
         }
         json(res, 200, payload)
         return
@@ -98,6 +113,7 @@ export default route(
         saved: true,
         transaction: dto,
         parsed,
+        duplicateOf: null,
         summary: buildOcrSummary(parsed, true),
       }
       json(res, created ? 201 : 200, payload)

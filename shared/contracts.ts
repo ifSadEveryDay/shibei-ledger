@@ -318,6 +318,8 @@ export interface OcrTransactionResponse {
   saved: boolean
   transaction: TransactionDto | null
   parsed: OcrTransactionParsedDto
+  /** 疑似重复时为已有的那一笔，此时 saved 为 false */
+  duplicateOf: TransactionDto | null
   summary: string
 }
 

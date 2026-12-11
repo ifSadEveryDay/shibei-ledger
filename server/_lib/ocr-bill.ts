@@ -612,6 +612,16 @@ export function buildOcrSummary(parsed: OcrTransactionParsedDto, saved: boolean)
   return parsed.dateFallback ? `${details} · 日期按 ${parsed.occurredOn}` : details
 }
 
+/** 疑似重复时的通知文案，说明已有哪一笔与如何强制记账。 */
+export function buildDuplicateSummary(
+  parsed: OcrTransactionParsedDto,
+  existing: { occurredOn: string; amountCents: number; categoryName: string | null; note: string },
+): string {
+  const label = existing.note || existing.categoryName || '未分类'
+  return `未记账：${existing.occurredOn} 已有一笔 ¥${formatYuanSimple(existing.amountCents)}（${label}），疑似重复。确需记账请传 force: true`
+    + (parsed.dateFallback ? ` · 日期按 ${parsed.occurredOn}` : '')
+}
+
 /** 将模型原始输出规范化并映射到当前账簿的真实分类与账户。 */
 export function resolveOcrBill(
   raw: RawModelBill,

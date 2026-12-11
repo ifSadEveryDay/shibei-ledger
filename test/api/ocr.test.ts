@@ -25,12 +25,14 @@ const {
   mockSelect,
   mockInsert,
   mockLoadTransaction,
+  mockFindDuplicate,
   mockReadSession,
   mockExtractBill,
 } = vi.hoisted(() => ({
   mockSelect: vi.fn(),
   mockInsert: vi.fn(),
   mockLoadTransaction: vi.fn(),
+  mockFindDuplicate: vi.fn(),
   mockReadSession: vi.fn(),
   mockExtractBill: vi.fn(),
 }))
@@ -46,6 +48,7 @@ vi.mock('../../server/_lib/db.ts', async (importOriginal) => ({
 vi.mock('../../server/_lib/queries.ts', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../server/_lib/queries.ts')>(),
   loadTransaction: mockLoadTransaction,
+  findDuplicateTransaction: mockFindDuplicate,
 }))
 
 vi.mock('../../server/_lib/auth.ts', async (importOriginal) => ({
@@ -169,6 +172,7 @@ beforeEach(() => {
   queueOcrSelects()
   mockInsert.mockReset()
   mockLoadTransaction.mockReset()
+  mockFindDuplicate.mockReset().mockResolvedValue(null)
   mockReadSession.mockReset().mockResolvedValue(null)
   mockExtractBill.mockReset()
 
@@ -742,6 +746,58 @@ describe('POST /api/transactions/ocr 接口行为', () => {
       note: '闲鱼 · 笔记本清灰换相变',
     }))
     expect(JSON.stringify(vi.mocked(console.info).mock.calls)).not.toContain(ACCESS_KEY)
+  })
+
+  test('疑似重复时不写库并返回已有账目，force 可跳过检查', async () => {
+    mockExtractBill.mockResolvedValueOnce(sampleParsed)
+    mockFindDuplicate.mockResolvedValueOnce(sampleDto)
+
+    const blocked = await callEndpoint({
+      headers: { authorization: `Bearer ${ACCESS_KEY}` },
+      body: { ocrText: '闲鱼 -49.90' },
+      ip: '10.0.1.1',
+    })
+    expect(blocked.status).toBe(200)
+    expect(blocked.body.saved).toBe(false)
+    expect(blocked.body.transaction).toBeNull()
+    expect(blocked.body.duplicateOf).toEqual(sampleDto)
+    expect(blocked.body.summary).toContain('疑似重复')
+    expect(blocked.body.summary).toContain('¥49.90')
+    expect(mockInsert).not.toHaveBeenCalled()
+    expect(mockFindDuplicate).toHaveBeenCalledWith({
+      kind: 'expense',
+      amountCents: 4990,
+      occurredOn: '2026-12-04',
+      note: '闲鱼 · 笔记本清灰换相变',
+      excludeId: undefined,
+    })
+
+    queueOcrSelects()
+    mockExtractBill.mockResolvedValueOnce(sampleParsed)
+    makeInsertChain([{ id: sampleDto.id }])
+    mockLoadTransaction.mockResolvedValueOnce(sampleDto)
+    mockFindDuplicate.mockClear()
+    const forced = await callEndpoint({
+      headers: { authorization: `Bearer ${ACCESS_KEY}` },
+      body: { ocrText: '闲鱼 -49.90', force: true },
+      ip: '10.0.1.2',
+    })
+    expect(forced.status).toBe(201)
+    expect(forced.body.saved).toBe(true)
+    expect(forced.body.duplicateOf).toBeNull()
+    expect(mockFindDuplicate).not.toHaveBeenCalled()
+  })
+
+  test('幂等重试时重复检查排除自身 ID', async () => {
+    mockExtractBill.mockResolvedValueOnce(sampleParsed)
+    makeInsertChain([])
+    mockLoadTransaction.mockResolvedValueOnce(sampleDto)
+    await callEndpoint({
+      headers: { authorization: `Bearer ${ACCESS_KEY}` },
+      body: { id: sampleDto.id, ocrText: '闲鱼 -49.90' },
+      ip: '10.0.1.3',
+    })
+    expect(mockFindDuplicate).toHaveBeenCalledWith(expect.objectContaining({ excludeId: sampleDto.id }))
   })
 
   test('支持 X-Api-Key、纯文本 body 和 dryRun 预览（dryRun 不写库）', async () => {

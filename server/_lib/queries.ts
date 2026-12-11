@@ -1,5 +1,5 @@
 /** 联表读取流水及分类、父分类、账户信息，供列表与写入后回读复用。 */
-import { and, asc, desc, eq, gt, gte, lte, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, gte, lte, ne, or, sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { accounts, categories, transactions } from '../../db/schema.ts'
 import type { AccountDto, CategoryDto, TransactionDto } from '../../shared/contracts.ts'
@@ -126,6 +126,33 @@ export async function loadTransactions(
   const items = (hasMore ? rows.slice(0, limit) : rows).map(toDto)
 
   return { items, totalCount }
+}
+
+export interface DuplicateProbe {
+  kind: TransactionKind
+  amountCents: number
+  occurredOn: string
+  note: string
+  /** 幂等重试时排除自身 */
+  excludeId?: string
+}
+
+/** 同日、同类型、同金额，且备注相同或已有记录无备注，视为疑似重复。 */
+export async function findDuplicateTransaction(probe: DuplicateProbe): Promise<TransactionDto | null> {
+  const conditions: SQL[] = [
+    eq(transactions.kind, probe.kind),
+    eq(transactions.amountCents, probe.amountCents),
+    eq(transactions.occurredOn, probe.occurredOn),
+    or(eq(transactions.note, probe.note), eq(transactions.note, ''))!,
+  ]
+  if (probe.excludeId) conditions.push(ne(transactions.id, probe.excludeId))
+
+  const rows = await baseQuery()
+    .where(and(...conditions))
+    .orderBy(desc(transactions.createdAt))
+    .limit(1)
+  const row = rows[0]
+  return row ? toDto(row) : null
 }
 
 export async function loadTransaction(id: string): Promise<TransactionDto | null> {
