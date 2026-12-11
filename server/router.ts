@@ -14,6 +14,7 @@ import categories from './categories/index.ts'
 import category from './categories/[id].ts'
 import cronRun from './cron/run.ts'
 import exportData from './export.ts'
+import restore from './restore.ts'
 import health from './health.ts'
 import offline from './offline.ts'
 import recurring from './recurring/index.ts'
@@ -45,6 +46,7 @@ const exactRoutes = new Map<string, Handler>([
   ['offline', offline],
   ['recurring', recurring],
   ['recurring/run', runRecurring],
+  ['restore', restore],
   ['stats', stats],
   ['summary', summary],
   ['transactions', transactions],

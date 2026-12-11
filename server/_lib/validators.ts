@@ -365,6 +365,89 @@ export const apiTokenCreateSchema = z.object({
   scope: z.enum(API_TOKEN_SCOPES),
 })
 
+//
+// 备份恢复
+//
+
+/** 备份里的 bigint 可能是字符串，统一转成安全整数。 */
+const backupInt = z
+  .union([z.number(), z.string().regex(/^-?\d+$/)])
+  .transform(Number)
+  .pipe(z.number().int().min(-MAX_AMOUNT_CENTS).max(MAX_AMOUNT_CENTS))
+
+const backupDate = z
+  .union([dateKey, z.string().regex(/^\d{4}-\d{2}-\d{2}T/).transform((v) => v.slice(0, 10))])
+
+const backupTimestamp = z.union([z.string(), z.null()]).optional()
+
+export const restoreCatalogSchema = z.object({
+  step: z.literal('catalog'),
+  accounts: z.array(z.object({
+    id: uuid,
+    name: name(40, '账户名'),
+    kind: z.enum(ACCOUNT_KINDS),
+    icon: z.string().trim().min(1).max(40).catch('Wallet'),
+    initial_balance_cents: backupInt.default(0),
+    include_in_net_worth: z.boolean().default(true),
+    sort_order: z.number().int().min(0).max(100_000).catch(0),
+    archived_at: backupTimestamp,
+  })).max(500),
+  categories: z.array(z.object({
+    id: uuid,
+    name: name(20, '分类名'),
+    kind: z.enum(CATEGORY_KINDS),
+    parent_id: uuid.nullable().optional(),
+    icon: z.string().trim().max(40).nullable().optional(),
+    sort_order: z.number().int().min(0).max(100_000).catch(0),
+    is_system: z.boolean().default(false),
+    archived_at: backupTimestamp,
+  })).max(2000),
+  recurringRules: z.array(z.object({
+    id: uuid,
+    kind: z.enum(TRANSACTION_KINDS),
+    amount_cents: backupInt.pipe(z.number().positive()),
+    category_id: uuid.nullable().optional(),
+    account_id: uuid.nullable().optional(),
+    to_account_id: uuid.nullable().optional(),
+    note: z.string().max(500).default(''),
+    frequency: z.enum(RECURRENCE_FREQUENCIES),
+    interval_count: z.number().int().min(1).max(365).default(1),
+    day_of_month: z.number().int().min(1).max(31).nullable().optional(),
+    day_of_week: z.number().int().min(0).max(6).nullable().optional(),
+    starts_on: backupDate,
+    ends_on: backupDate.nullable().optional(),
+    last_generated_on: backupDate.nullable().optional(),
+    is_active: z.boolean().default(true),
+  })).max(500).default([]),
+  budgets: z.array(z.object({
+    period_month: backupDate,
+    category_id: uuid.nullable().optional(),
+    amount_cents: backupInt.pipe(z.number().positive()),
+  })).max(5000).default([]),
+})
+
+export const RESTORE_BATCH_SIZE = 500
+
+export const restoreTransactionsSchema = z.object({
+  step: z.literal('transactions'),
+  items: z.array(z.object({
+    id: uuid,
+    kind: z.enum(TRANSACTION_KINDS),
+    amountCents: amountCents,
+    occurredOn: dateKey,
+    note: z.string().max(500).default(''),
+    categoryId: uuid.nullable(),
+    accountId: uuid.nullable(),
+    toAccountId: uuid.nullable(),
+    recurringRuleId: uuid.nullable().default(null),
+  })).min(1).max(RESTORE_BATCH_SIZE),
+})
+
+export const restoreSchema = z.discriminatedUnion('step', [restoreCatalogSchema, restoreTransactionsSchema])
+
+export type RestoreCatalogInput = z.infer<typeof restoreCatalogSchema>
+export type RestoreTransactionsInput = z.infer<typeof restoreTransactionsSchema>
+
 export const widgetQuerySchema = z.object({
   format: z.enum(['json', 'text']).default('json'),
 })

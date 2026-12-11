@@ -385,6 +385,22 @@ export interface WidgetSummaryResponse {
   text: string
 }
 
+// 备份恢复
+
+/** 第一步恢复账户、分类、周期规则与预算，返回备份 ID 到库内 ID 的映射。 */
+export interface RestoreCatalogResponse {
+  accountIds: Record<string, string>
+  categoryIds: Record<string, string>
+  ruleIds: Record<string, string>
+  created: { accounts: number; categories: number; rules: number; budgets: number }
+}
+
+/** 第二步分批写入流水；已存在的 ID 或引用缺失的记录跳过。 */
+export interface RestoreTransactionsResponse {
+  inserted: number
+  skipped: number
+}
+
 // AI 看账
 
 /** 点评语气，用于小票上的印章样式 */

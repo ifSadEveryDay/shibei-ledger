@@ -6,7 +6,8 @@ import { json, parseQuery, route } from './_lib/route.ts'
 import { ApiError } from './_lib/http.ts'
 import { exportQuerySchema } from './_lib/validators.ts'
 
-const EXPORT_VERSION = 1
+/** 版本 2 起流水带分类与账户 ID，恢复时不再依赖名称匹配。 */
+const EXPORT_VERSION = 2
 
 /** 限制单次导出笔数，避免超过平台响应大小限制。 */
 const MAX_ROWS = 20_000
@@ -17,6 +18,9 @@ interface RawRow {
   amount_cents: string | number
   occurred_on: string
   note: string
+  category_id: string | null
+  account_id: string | null
+  to_account_id: string | null
   category_name: string | null
   parent_category_name: string | null
   account_name: string | null
@@ -80,6 +84,9 @@ export default route({
             amountCents: toCents(row.amount_cents),
             occurredOn: row.occurred_on,
             note: row.note,
+            categoryId: row.category_id,
+            accountId: row.account_id,
+            toAccountId: row.to_account_id,
             category: row.category_name,
             parentCategory: row.parent_category_name,
             account: row.account_name,
@@ -122,6 +129,9 @@ async function loadTransactionRows(range: { from: string | null; to: string | nu
       t.amount_cents,
       t.occurred_on::text as occurred_on,
       t.note,
+      t.category_id,
+      t.account_id,
+      t.to_account_id,
       c.name as category_name,
       p.name as parent_category_name,
       a.name as account_name,

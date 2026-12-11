@@ -18,6 +18,8 @@ import type {
   CategoryDto,
   RecurringRuleDto,
   RecurringRulesResponse,
+  RestoreCatalogResponse,
+  RestoreTransactionsResponse,
   StatsResponse,
   SummaryResponse,
   TransactionListResponse,
@@ -189,6 +191,20 @@ export const queries = {
       method: 'POST',
       body: JSON.stringify(clean(input)),
       signal: AbortSignal.timeout(18_000),
+    }),
+
+  restoreCatalog: (catalog: unknown) =>
+    apiFetch<RestoreCatalogResponse>('/api/restore', {
+      method: 'POST',
+      body: JSON.stringify({ step: 'catalog', ...(catalog as object) }),
+      signal: AbortSignal.timeout(30_000),
+    }),
+
+  restoreTransactions: (items: unknown[]) =>
+    apiFetch<RestoreTransactionsResponse>('/api/restore', {
+      method: 'POST',
+      body: JSON.stringify({ step: 'transactions', items }),
+      signal: AbortSignal.timeout(30_000),
     }),
 
   apiTokens: () => api.get<ApiTokensResponse>('/api/tokens'),
