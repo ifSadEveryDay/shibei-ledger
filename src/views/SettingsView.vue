@@ -22,6 +22,14 @@ import ApiTokenSection from '@/components/settings/ApiTokenSection.vue'
 import BudgetSection from '@/components/settings/BudgetSection.vue'
 import ExportSection from '@/components/settings/ExportSection.vue'
 import ImportSection from '@/components/settings/ImportSection.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import { setThemePreference, themePreference, type ThemePreference } from '@/lib/theme'
+
+const THEMES: { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: '跟随系统' },
+  { value: 'light', label: '浅色' },
+  { value: 'dark', label: '深色' },
+]
 import RecurringSection from '@/components/settings/RecurringSection.vue'
 
 interface HealthResponse {
@@ -431,6 +439,17 @@ async function logout(): Promise<void> {
 
         <div class="pt-3">
           <ReceiptRule variant="solid" />
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-3.5">
+          <span class="text-[0.875rem] text-ink-soft">外观</span>
+          <SegmentedControl
+            :model-value="themePreference"
+            :options="THEMES"
+            label="外观"
+            id-prefix="theme"
+            @update:model-value="setThemePreference"
+          />
         </div>
 
         <Button variant="outline" size="lg" class="mt-3.5 w-full" :disabled="loggingOut" @click="logout">

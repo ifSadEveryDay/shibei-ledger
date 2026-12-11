@@ -20,8 +20,8 @@ const right = [
 const itemClass = [
   'nav-action',
   'flex h-14 flex-col items-center justify-center gap-1.5',
-  'text-paper/55 transition-colors active:text-paper',
-  'aria-[current=page]:text-paper',
+  'text-nav-fg/55 transition-colors active:text-nav-fg',
+  'aria-[current=page]:text-nav-fg',
   '[&[aria-current=page]_svg]:stroke-[2.4]',
   '[&[aria-current=page]_span]:font-medium',
 ].join(' ')
@@ -29,11 +29,11 @@ const itemClass = [
 
 <template>
   <nav
-    class="app-nav fixed inset-x-0 bottom-0 z-40 bg-ink"
+    class="app-nav fixed inset-x-0 bottom-0 z-40 bg-nav"
     aria-label="主导航"
   >
     <!-- 导航和手势区共用黑色背景，按钮随安全区下沉。 -->
-    <div class="bg-ink pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+    <div class="bg-nav pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <ul class="mx-auto grid max-w-[25rem] grid-cols-5">
         <li v-for="item in left" :key="item.name">
           <RouterLink :to="{ name: item.name }" :class="itemClass">
@@ -45,12 +45,12 @@ const itemClass = [
         <li>
           <button
             type="button"
-            class="nav-action flex h-14 w-full flex-col items-center justify-center gap-1 text-paper transition-colors active:text-paper/70"
+            class="nav-action flex h-14 w-full flex-col items-center justify-center gap-1 text-nav-fg transition-colors active:text-nav-fg/70"
             aria-haspopup="dialog"
             @click="openTxnSheet"
           >
             <span
-              class="flex size-[30px] items-center justify-center rounded-full border-[1.5px] border-paper"
+              class="flex size-[30px] items-center justify-center rounded-full border-[1.5px] border-nav-fg"
               :class="{ 'nav-compose-open': open }"
             >
               <Plus :size="17" :stroke-width="2.25" aria-hidden="true" />

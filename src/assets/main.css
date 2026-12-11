@@ -39,6 +39,10 @@
   --rule-soft: #eae7e1; /* 更轻的内部线 */
   --perf: #ababab; /* 齿孔虚线的颜色 */
 
+  /* 底部导航在两种主题下都是深色底、浅色字。 */
+  --nav: #0a0a0a;
+  --nav-fg: #fcfaf6;
+
   /* 纸面直角，控件使用圆角。 */
   --radius-paper: 0px;
   --radius-control: 6px;
@@ -79,6 +83,37 @@
   --motion-panel: 380ms;
 }
 
+/* 深色主题：纸与墨对调明暗，层级关系不变；由 src/lib/theme.ts 在根元素上切换 .dark。 */
+:root.dark {
+  color-scheme: dark;
+  --counter: #161616;
+  --paper: #23221f;
+  --paper-sunk: #2c2b28;
+
+  --ink: #ebebeb;
+  --ink-soft: #bababa;
+  --ink-faint: #929292;
+
+  --rule: #45433f;
+  --rule-soft: #34322f;
+  --perf: #5e5e5e;
+
+  --nav: #0a0a0a;
+  --nav-fg: #ebebeb;
+}
+
+/* 撕边图形的填充须与纸色一致，深色主题换用对应的图形。 */
+:root.dark .tear::before,
+:root.dark .tear-t::before,
+:root.dark [data-slot='sheet-content'][data-side='bottom']::before {
+  background-image: url('/receipt-tooth-top-dark.svg');
+}
+
+:root.dark .tear::after,
+:root.dark .tear-b::after {
+  background-image: url('/receipt-tooth-bottom-dark.svg');
+}
+
 /* 原始变量保留在 :root，通过 @theme inline 映射，避免被 Tailwind 裁剪。 */
 @theme inline {
   --color-counter: var(--counter);
@@ -90,6 +125,8 @@
   --color-rule: var(--rule);
   --color-rule-soft: var(--rule-soft);
   --color-perf: var(--perf);
+  --color-nav: var(--nav);
+  --color-nav-fg: var(--nav-fg);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -139,7 +176,7 @@
     -webkit-tap-highlight-color: transparent;
     /* 触摸仅用于滚动，连按按钮和捏合不改变应用视口缩放。 */
     touch-action: pan-x pan-y;
-    background-color: var(--ink);
+    background-color: var(--nav);
     /* 预留固定导航高度，与 AppShell 底部间距一致，避免遮挡键盘焦点。 */
     scroll-padding-bottom: calc(3.5rem + 1.5rem + env(safe-area-inset-bottom));
   }
@@ -181,6 +218,12 @@
     opacity: 0.85;
     animation: backdrop-flow 1.25s linear infinite paused;
     transition: opacity var(--motion-quick) var(--ease-out);
+  }
+
+  /* 纹样是墨色线稿，深色主题下反相并压低存在感。 */
+  :root.dark body::after {
+    filter: invert(1);
+    opacity: 0.3;
   }
 
   html[data-updating] body::after {
@@ -368,7 +411,7 @@
   }
 
   .nav-action:focus-visible {
-    outline-color: var(--paper);
+    outline-color: var(--nav-fg);
     outline-offset: -3px;
   }
 }
