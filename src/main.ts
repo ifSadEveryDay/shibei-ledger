@@ -9,9 +9,11 @@ import App from './App.vue'
 import { router } from './router'
 import { recoverFromChunkError } from './lib/chunk-recovery'
 import { installMotion } from './lib/motion'
+import { installPrivacy } from './lib/privacy'
 import { installTheme } from './lib/theme'
 
 installTheme()
+installPrivacy()
 
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()

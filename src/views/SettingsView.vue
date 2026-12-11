@@ -25,6 +25,13 @@ import ImportSection from '@/components/settings/ImportSection.vue'
 import PushSection from '@/components/settings/PushSection.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { setThemePreference, themePreference, type ThemePreference } from '@/lib/theme'
+import { privacyMode, setPrivacyMode } from '@/lib/privacy'
+
+/** 隐私模式开关选项，与外观开关使用同一控件。 */
+const PRIVACY_OPTIONS: { value: 'off' | 'on'; label: string }[] = [
+  { value: 'off', label: '显示金额' },
+  { value: 'on', label: '隐藏金额' },
+]
 
 const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: '跟随系统' },
@@ -455,6 +462,17 @@ async function logout(): Promise<void> {
             label="外观"
             id-prefix="theme"
             @update:model-value="setThemePreference"
+          />
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-3.5">
+          <span class="text-[0.875rem] text-ink-soft">隐私模式</span>
+          <SegmentedControl
+            :model-value="privacyMode ? 'on' : 'off'"
+            :options="PRIVACY_OPTIONS"
+            label="隐私模式"
+            id-prefix="privacy"
+            @update:model-value="(value: 'off' | 'on') => setPrivacyMode(value === 'on')"
           />
         </div>
 

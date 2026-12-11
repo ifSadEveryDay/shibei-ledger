@@ -269,6 +269,12 @@
     letter-spacing: -0.01em;
   }
 
+  /* 隐私模式：模糊页面金额；记账面板内的输入与键盘不遮，否则无法记账。 */
+  :root.privacy .num:not([data-slot='sheet-content'] .num) {
+    filter: blur(6px);
+    user-select: none;
+  }
+
   /* 编号与辅助说明的小字号样式。 */
   .machine {
     font-family: var(--font-mono);

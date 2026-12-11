@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** 月度概览。支出为负、收入为正，黑底白字突出结余。 */
 import { computed, onMounted, ref, watch } from 'vue'
+import { Eye, EyeOff } from '@lucide/vue'
+import { privacyMode, togglePrivacyMode } from '@/lib/privacy'
 import ReceiptFoot from '@/components/receipt/ReceiptFoot.vue'
 import ReceiptHead from '@/components/receipt/ReceiptHead.vue'
 import ReceiptLine from '@/components/receipt/ReceiptLine.vue'
@@ -98,7 +100,19 @@ onMounted(() => {
   <div class="px-3 pt-4 pb-6">
     <div class="mb-3 flex items-center justify-between px-2">
       <span class="machine">{{ isCurrentMonth ? '本月' : '历史' }}</span>
-      <MonthSwitcher v-model="month" />
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="flex size-8 cursor-pointer items-center justify-center rounded-md border border-ink/25 bg-paper/70 text-ink transition-colors hover:border-ink"
+          :aria-pressed="privacyMode"
+          :aria-label="privacyMode ? '显示金额' : '隐藏金额'"
+          @click="togglePrivacyMode"
+        >
+          <EyeOff v-if="privacyMode" :size="16" :stroke-width="1.9" aria-hidden="true" />
+          <Eye v-else :size="16" :stroke-width="1.9" aria-hidden="true" />
+        </button>
+        <MonthSwitcher v-model="month" />
+      </div>
     </div>
 
     <ReceiptPaper :key="month">
