@@ -2,7 +2,7 @@
 /** 按日分组的月度流水。列表未加载完整时须注明统计范围。 */
 import { computed, ref, watch } from 'vue'
 import DayReceipt from '@/components/DayReceipt.vue'
-import { ChevronDown } from '@lucide/vue'
+import { ChevronDown, Search } from '@lucide/vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import ReceiptPaper from '@/components/receipt/ReceiptPaper.vue'
 import DisclosurePanel from '@/components/DisclosurePanel.vue'
@@ -140,7 +140,16 @@ function showMore(): void {
       <h1 class="font-mono text-[0.9375rem] leading-none font-medium tracking-[0.06em] text-ink">
         流水
       </h1>
-      <MonthSwitcher v-model="month" />
+      <div class="flex items-center gap-2">
+        <RouterLink
+          :to="{ name: 'search', query: { range: 'month', month } }"
+          class="flex size-8 items-center justify-center rounded-md border border-ink/25 bg-paper/70 text-ink"
+          aria-label="搜索流水"
+        >
+          <Search :size="16" :stroke-width="1.9" aria-hidden="true" />
+        </RouterLink>
+        <MonthSwitcher v-model="month" />
+      </div>
     </header>
 
     <!-- 骨架：与真实版面同形，加载完成后整页不会跳动 -->

@@ -60,6 +60,10 @@ export default route({
     const filter: TransactionFilter = { from, to, limit: query.limit }
     if (query.categoryId) filter.categoryId = query.categoryId
     if (query.accountId) filter.accountId = query.accountId
+    if (query.q) filter.q = query.q
+    if (query.kind) filter.kind = query.kind
+    if (query.minCents !== undefined) filter.minCents = query.minCents
+    if (query.maxCents !== undefined) filter.maxCents = query.maxCents
 
     const { items, totalCount } = await loadTransactions(filter)
     const hasMore = totalCount > items.length

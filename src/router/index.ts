@@ -6,6 +6,7 @@ import { syncOffline } from '@/lib/offline'
 import { useSessionStore } from '@/stores/session'
 import LedgerView from '@/views/LedgerView.vue'
 import OverviewView from '@/views/OverviewView.vue'
+import SearchView from '@/views/SearchView.vue'
 import SettingsView from '@/views/SettingsView.vue'
 import StatsView from '@/views/StatsView.vue'
 import UnlockView from '@/views/UnlockView.vue'
@@ -39,6 +40,11 @@ const routes: RouteRecordRaw[] = [
         path: 'stats',
         name: 'stats',
         component: StatsView,
+      },
+      {
+        path: 'search',
+        name: 'search',
+        component: SearchView,
       },
       {
         path: 'settings',

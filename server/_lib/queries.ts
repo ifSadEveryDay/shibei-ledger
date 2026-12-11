@@ -4,6 +4,7 @@ import { alias } from 'drizzle-orm/pg-core'
 import { accounts, categories, transactions } from '../../db/schema.ts'
 import type { AccountDto, CategoryDto, TransactionDto } from '../../shared/contracts.ts'
 import type { AccountKind, TransactionKind } from '../../shared/domain.ts'
+import { keywordAmountCents, normalizeKeyword } from '../../shared/search.ts'
 // Neon 客户端使用别名，避免与 Drizzle SQL 模板重名。
 import { db, sql as neonSql } from './db.ts'
 import { toCents } from './money.ts'
@@ -75,7 +76,17 @@ export interface TransactionFilter {
   to: string
   categoryId?: string
   accountId?: string
+  /** 搜索条件，口径见 shared/search.ts */
+  q?: string
+  kind?: TransactionKind
+  minCents?: number
+  maxCents?: number
   limit?: number
+}
+
+/** LIKE 通配符转义，关键词按字面匹配。 */
+function likePattern(keyword: string): string {
+  return `%${keyword.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
 }
 
 /** 把过滤条件翻译成 WHERE 子句 */
@@ -100,6 +111,22 @@ function conditionsFor(filter: TransactionFilter): SQL[] {
     conditions.push(
       sql`(${transactions.accountId} = ${id} or ${transactions.toAccountId} = ${id})`,
     )
+  }
+
+  if (filter.kind) conditions.push(eq(transactions.kind, filter.kind))
+  if (filter.minCents !== undefined) conditions.push(gte(transactions.amountCents, filter.minCents))
+  if (filter.maxCents !== undefined) conditions.push(lte(transactions.amountCents, filter.maxCents))
+
+  const keyword = normalizeKeyword(filter.q)
+  if (keyword !== '') {
+    const pattern = likePattern(keyword)
+    const amount = keywordAmountCents(keyword)
+    const textMatch = sql`(${transactions.note} ilike ${pattern}
+      or ${categories.name} ilike ${pattern}
+      or ${parentCategory.name} ilike ${pattern}
+      or ${accounts.name} ilike ${pattern}
+      or ${toAccount.name} ilike ${pattern})`
+    conditions.push(amount === null ? textMatch : sql`(${textMatch} or ${transactions.amountCents} = ${amount})`)
   }
 
   return conditions

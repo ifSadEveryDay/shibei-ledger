@@ -162,7 +162,15 @@ export const transactionQuerySchema = z
     to: dateKey.optional(),
     categoryId: uuid.optional(),
     accountId: uuid.optional(),
+    q: z.string().trim().max(60, '关键词过长').optional(),
+    kind: z.enum(TRANSACTION_KINDS).optional(),
+    minCents: z.coerce.number().int().min(0).max(MAX_AMOUNT_CENTS).optional(),
+    maxCents: z.coerce.number().int().min(0).max(MAX_AMOUNT_CENTS).optional(),
     limit: z.coerce.number().int().min(1).max(1000).default(500),
+  })
+  .refine((v) => v.minCents === undefined || v.maxCents === undefined || v.minCents <= v.maxCents, {
+    message: '最小金额不能大于最大金额',
+    path: ['minCents'],
   })
   .refine((v) => v.month === undefined || (v.from === undefined && v.to === undefined), {
     message: 'month 与 from/to 只能选一种',

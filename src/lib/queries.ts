@@ -1,7 +1,7 @@
 /** 数据访问层，集中管理接口路径与请求参数。 */
 import { api, apiFetch } from '@/lib/api'
 import { localDb } from '@/lib/offline-db'
-import { localQueries, onlineMutation, queueTransaction } from '@/lib/offline'
+import { localQueries, onlineMutation, queueTransaction, type TransactionListParams } from '@/lib/offline'
 import type { AiProtocol, ApiTokenScope, RecurrenceFrequency, TransactionKind } from '@shared/domain'
 import type {
   AccountDto,
@@ -138,14 +138,7 @@ export const queries = {
   deleteRecurringRule: (id: string) => api.delete<{ ok: true }>(`/api/recurring/${id}`),
 
   /** 把该发生的周期账补出来。幂等，可以放心重复调。 */
-  transactions: (params: {
-    month?: string
-    from?: string
-    to?: string
-    categoryId?: string
-    accountId?: string
-    limit?: number
-  }) => {
+  transactions: (params: TransactionListParams) => {
     const search = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) search.set(key, String(value))

@@ -58,6 +58,12 @@ const slices = computed(() => {
 const focused = computed(() =>
   slices.value.find((slice) => slice.key === activeKey.value) ?? slices.value[0] ?? null)
 
+/** 「其他」与未分类不对应单个分类，不提供明细入口。 */
+const detailCategoryId = computed(() => {
+  const key = focused.value?.key
+  return key && key !== 'other' && key !== 'uncategorized' ? key : null
+})
+
 function toggle(key: string): void {
   activeKey.value = activeKey.value === key ? null : key
 }
@@ -87,6 +93,15 @@ watch(() => [props.side, props.stats.month], () => {
         :label="`${monthPeriodLabel(stats.month)}${name}分类占比：${slices.map((slice) => `${slice.name} ${formatPercent(slice.share)}`).join('，')}`"
         @select="toggle"
       />
+
+      <p v-if="detailCategoryId" class="mt-2 text-center">
+        <RouterLink
+          :to="{ name: 'search', query: { kind: side, categoryId: detailCategoryId, range: 'month', month: stats.month } }"
+          class="machine underline decoration-rule decoration-1 underline-offset-2"
+        >
+          查看{{ focused?.name }}明细
+        </RouterLink>
+      </p>
 
       <ul class="mt-4 space-y-1.5">
         <li v-for="slice in slices" :key="slice.key">

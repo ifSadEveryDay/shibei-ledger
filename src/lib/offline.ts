@@ -6,6 +6,7 @@ import type {
 } from '@shared/contracts'
 import { buildStats } from '@shared/stats'
 import { monthRange } from '@shared/period'
+import { matchesSearch, type TransactionSearch } from '@shared/search'
 import { api, ApiError } from './api'
 import { localDb, type PendingChange } from './offline-db'
 import type { TransactionInput } from './queries'
@@ -19,6 +20,13 @@ let inFlight: Promise<void> | null = null
 let syncRequested = false
 
 interface LocalData { accounts: AccountDto[]; categories: CategoryDto[]; transactions: TransactionDto[]; today: string }
+
+export interface TransactionListParams extends TransactionSearch {
+  month?: string
+  from?: string
+  to?: string
+  limit?: number
+}
 
 export async function offlineData(): Promise<LocalData | null> {
   return localDb.transaction('r', localDb.tables, async () => {
@@ -106,13 +114,12 @@ export const localQueries = {
       averageDailyExpenseCents: stats.averageDailyExpenseCents,
       recent: data.transactions.filter((row) => row.occurredOn.startsWith(month)).slice(0, recent) }
   },
-  async transactions(params: { month?: string; from?: string; to?: string; categoryId?: string; accountId?: string; limit?: number }): Promise<TransactionListResponse | null> {
+  async transactions(params: TransactionListParams): Promise<TransactionListResponse | null> {
     const data = await offlineData()
     if (!data) return null
     const { from, to } = params.from && params.to ? { from: params.from, to: params.to } : monthRange(params.month ?? data.today.slice(0, 7))
     const all = data.transactions.filter((row) => row.occurredOn >= from && row.occurredOn <= to
-      && (!params.categoryId || row.categoryId === params.categoryId || row.parentCategoryId === params.categoryId)
-      && (!params.accountId || row.accountId === params.accountId || row.toAccountId === params.accountId))
+      && matchesSearch(row, params))
     const limit = params.limit ?? 500
     const items = all.slice(0, limit)
     const days: DayGroupDto[] = []
