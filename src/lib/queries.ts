@@ -19,6 +19,7 @@ import type {
   BudgetsResponse,
   CategoriesResponse,
   CategoryDto,
+  OcrTransactionResponse,
   RecurringRuleDto,
   RecurringRulesResponse,
   RestoreCatalogResponse,
@@ -193,6 +194,14 @@ export const queries = {
     apiFetch<AiChannelTestResponse>('/api/ai-channels/test', {
       method: 'POST',
       body: JSON.stringify(clean(input)),
+      signal: AbortSignal.timeout(18_000),
+    }),
+
+  /** 一句话记账：复用 OCR 解析链路；dryRun 时只解析不入账，供记账面板回填。 */
+  quickAdd: (text: string, dryRun = false) =>
+    apiFetch<OcrTransactionResponse>('/api/transactions/ocr', {
+      method: 'POST',
+      body: JSON.stringify({ text, dryRun }),
       signal: AbortSignal.timeout(18_000),
     }),
 

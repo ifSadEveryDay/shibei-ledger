@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** 账目编辑面板，金额、分类、账户与日期分栏显示。 */
 import { ChevronRight, Trash2 } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import AccountPicker from '@/components/AccountPicker.vue'
 import CategoryPicker from '@/components/CategoryPicker.vue'
@@ -52,6 +52,10 @@ const confirmingDelete = ref(false)
 const blockedDialogOpen = ref(false)
 const refundOpen = ref(false)
 const refundInput = ref('')
+
+/** 一句话记账输入与解析中状态 */
+const quickText = ref('')
+const quickParsing = ref(false)
 
 const categoryPickerOpen = ref(false)
 const accountPickerOpen = ref(false)
@@ -112,6 +116,7 @@ watch(open, (isOpen) => {
     return
   }
 
+  quickText.value = ''
   kind.value = 'expense'
   amountInput.value = ''
   categoryId.value = null
@@ -137,6 +142,30 @@ watch(kind, (next, previous) => {
     categoryId.value = null
   }
 })
+
+/** 一句话记账：只解析不入账，用结果回填表单，由用户确认后保存。 */
+async function parseQuickText(): Promise<void> {
+  const text = quickText.value.trim()
+  if (!text || quickParsing.value) return
+  quickParsing.value = true
+  try {
+    const { parsed } = await queries.quickAdd(text, true)
+    kind.value = parsed.kind
+    // 等 kind 的 watch 执行完再填分类，避免被切换类型时清空。
+    await nextTick()
+    amountInput.value = centsToInputValue(parsed.amountCents)
+    categoryId.value = parsed.kind === 'transfer' ? null : parsed.categoryId
+    if (parsed.accountId) accountId.value = parsed.accountId
+    toAccountId.value = parsed.toAccountId
+    occurredOn.value = parsed.occurredOn
+    note.value = parsed.note
+    quickText.value = ''
+  } catch (err) {
+    toast.error(err instanceof ApiError ? err.message : '识别失败，请稍后重试。')
+  } finally {
+    quickParsing.value = false
+  }
+}
 
 // 金额
 
@@ -352,6 +381,29 @@ async function remove(): Promise<void> {
           <span class="ml-2 text-[0.75rem] tracking-normal text-ink-faint">不可改类型</span>
         </p>
       </SheetHeader>
+
+      <!-- 一句话记账：仅新建时显示，解析后回填下方表单。 -->
+      <div v-if="!editing" class="flex items-center gap-2 border-b border-rule-soft px-5">
+        <input
+          v-model="quickText"
+          type="text"
+          maxlength="200"
+          placeholder="一句话记账，如「午饭 25 微信」"
+          aria-label="一句话记账"
+          :disabled="quickParsing || !online"
+          class="min-w-0 flex-1 bg-transparent py-2.5 text-[0.9375rem] text-ink placeholder:text-ink-faint focus-visible:outline-none disabled:opacity-60"
+          @keydown.enter.prevent="parseQuickText"
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          class="shrink-0 cursor-pointer text-ink"
+          :disabled="quickParsing || !online || quickText.trim() === ''"
+          @click="parseQuickText"
+        >
+          {{ quickParsing ? '识别中' : '识别' }}
+        </Button>
+      </div>
 
       <!-- 分录行：事由在左，金额在右-->
       <div class="px-5 pt-1">
