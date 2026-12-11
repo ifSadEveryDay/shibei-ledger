@@ -15,6 +15,19 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('数字键盘布局', () => {
+  test('四列：数字、退格、加减与等号', async () => {
+    const wrapper = pad()
+    expect(wrapper.classes()).toContain('grid-cols-4')
+    await wrapper.find('[aria-label="加"]').trigger('click')
+    await wrapper.find('[aria-label="减"]').trigger('click')
+    await wrapper.find('[aria-label="等于"]').trigger('click')
+    expect(wrapper.emitted('input')).toEqual([['+'], ['-'], ['__equals__']])
+    const digits = wrapper.findAll('button').map((button) => button.text()).filter((text) => /^[\d.]$/.test(text))
+    expect(digits.sort()).toEqual(['.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+  })
+})
+
 describe('数字键盘触摸', () => {
   test('快速重复按同一数字仍产生两次输入，不吞第二次操作', async () => {
     const wrapper = pad()

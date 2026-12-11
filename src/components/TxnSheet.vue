@@ -28,7 +28,8 @@ import { ApiError } from '@/lib/api'
 import { online } from '@/lib/offline'
 import { vAmountChange } from '@/lib/motion'
 import { toDateKey } from '@/lib/date'
-import { centsToInputValue, formatYuan, parseYuanToCents, sanitizeAmountInput } from '@/lib/money'
+import { appendKey, collapse, evaluateCents, hasOperator } from '@/lib/amount-expression'
+import { centsToInputValue, formatYuan, parseYuanToCents } from '@/lib/money'
 import { planRefund } from '@/lib/refund'
 import { queries } from '@/lib/queries'
 import { useTxnSheet } from '@/composables/useTxnSheet'
@@ -148,15 +149,21 @@ function onPadInput(value: string): void {
     amountInput.value = amountInput.value.slice(0, -1)
     return
   }
+  if (value === '__equals__') {
+    amountInput.value = collapse(amountInput.value)
+    return
+  }
 
-  const raw = amountInput.value + value
-  // 以小数点开头时补一个 0，否则会显示成一个孤零零的「.」
-  amountInput.value = sanitizeAmountInput(raw.startsWith('.') ? `0${raw}` : raw)
+  amountInput.value = appendKey(amountInput.value, value)
 }
 
-const amountCents = computed(() => parseYuanToCents(amountInput.value) ?? 0)
-const amountDisplay = computed(() => (amountInput.value === '' ? '0.00' : amountInput.value))
+/** 金额输入可以是加减算式，保存时按结果记账；结果不为正时不能保存。 */
+const amountCents = computed(() => evaluateCents(amountInput.value) ?? 0)
+const isExpression = computed(() => hasOperator(amountInput.value))
+const amountDisplay = computed(() => (amountInput.value === '' ? '0.00' : amountInput.value.replaceAll('-', '−')))
 const amountEmpty = computed(() => amountInput.value === '' || amountCents.value === 0)
+const expressionResult = computed(() =>
+  isExpression.value ? `= ${amountCents.value < 0 ? '−' : ''}${formatYuan(amountCents.value)}` : null)
 
 // 分类显示
 
@@ -208,6 +215,7 @@ const canSave = computed(() => {
 
 /** 提交被拦下的原因，改由弹窗说明。 */
 const blockedReason = computed(() => {
+  if (isExpression.value && amountCents.value <= 0) return '算式结果需要大于 0。'
   if (kind.value === 'transfer') {
     if (!toAccountName.value) return '转账需要选择转入账户。'
     if (accountId.value === toAccountId.value) return '转出与转入不能是同一个账户。'
@@ -388,14 +396,23 @@ async function remove(): Promise<void> {
             />
           </button>
 
-          <span
-            v-amount-change="amountDisplay"
-            class="num shrink-0 text-[2rem] leading-none font-medium tracking-tight"
-            :class="amountEmpty ? 'text-ink-faint' : 'text-ink'"
-            aria-live="polite"
-            :aria-label="`金额 ${amountDisplay} 元`"
-          >
-            {{ amountDisplay }}
+          <!-- 固定 2rem 高，算式变长缩小字号时面板高度不跳。 -->
+          <span class="flex h-8 min-w-0 shrink-0 items-end gap-2">
+            <span v-if="expressionResult" class="num pb-0.5 text-[0.875rem] leading-none text-ink-faint" aria-hidden="true">
+              {{ expressionResult }}
+            </span>
+            <span
+              v-amount-change="amountDisplay"
+              class="num shrink-0 leading-none font-medium tracking-tight"
+              :class="[
+                amountEmpty ? 'text-ink-faint' : 'text-ink',
+                amountDisplay.length > 9 ? 'text-[1.375rem]' : 'text-[2rem]',
+              ]"
+              aria-live="polite"
+              :aria-label="isExpression ? `算式 ${amountDisplay}，结果 ${formatYuan(amountCents)} 元` : `金额 ${amountDisplay} 元`"
+            >
+              {{ amountDisplay }}
+            </span>
           </span>
         </div>
 
