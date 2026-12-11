@@ -6,7 +6,9 @@
  * 需要不同频率的任务自己看日期决定要不要干活，不要为它单开一条 cron。
  */
 import type { CronJobResult } from '../../shared/contracts.ts'
+import { sql } from './db.ts'
 import { todayInAppZone } from './period.ts'
+import { sendToAll } from './push.ts'
 import { runCatchUp } from './recurring.ts'
 
 export interface CronJob {
@@ -24,6 +26,20 @@ export function cronJobs(): CronJob[] {
       run: async () => {
         const today = todayInAppZone()
         const result = await runCatchUp(today)
+        return { today, ...result }
+      },
+    },
+    {
+      // 排在补记之后：周期账目生成的流水算作已记账，不再提醒。
+      name: 'daily-reminder',
+      run: async () => {
+        const today = todayInAppZone()
+        const [row] = (await sql()`
+          select count(*)::int as count from transactions
+          where occurred_on = ${today} and recurring_rule_id is null
+        `) as unknown as { count: number }[]
+        if ((row?.count ?? 0) > 0) return { today, skipped: 'already_recorded' }
+        const result = await sendToAll({ title: '今天还没记账', body: '花一分钟记下今天的收支吧。', url: '/' })
         return { today, ...result }
       },
     },

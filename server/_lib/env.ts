@@ -88,6 +88,15 @@ export function sessionSecret(): string {
   return secret
 }
 
+/** Web Push 的 VAPID 配置；任一项缺失时返回 null，推送功能整体关闭。 */
+export function vapidConfig(): { publicKey: string; privateKey: string; subject: string } | null {
+  const publicKey = readOptional('VAPID_PUBLIC_KEY')
+  const privateKey = readOptional('VAPID_PRIVATE_KEY')
+  const subject = readOptional('VAPID_SUBJECT')
+  if (!publicKey || !privateKey || !subject) return null
+  return { publicKey, privateKey, subject }
+}
+
 /** 会话有效期最多 400 天，长期登录由滑动续期实现。 */
 export function sessionTtlDays(): number {
   const raw = process.env.SESSION_TTL_DAYS

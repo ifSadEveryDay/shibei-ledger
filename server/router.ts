@@ -18,6 +18,8 @@ import importBill from './import.ts'
 import restore from './restore.ts'
 import health from './health.ts'
 import offline from './offline.ts'
+import pushSubscribe from './push/subscribe.ts'
+import pushTest from './push/test.ts'
 import recurring from './recurring/index.ts'
 import recurringRule from './recurring/[id].ts'
 import runRecurring from './recurring/run.ts'
@@ -46,6 +48,8 @@ const exactRoutes = new Map<string, Handler>([
   ['health', health],
   ['import', importBill],
   ['offline', offline],
+  ['push/subscribe', pushSubscribe],
+  ['push/test', pushTest],
   ['recurring', recurring],
   ['recurring/run', runRecurring],
   ['restore', restore],
