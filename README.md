@@ -23,7 +23,7 @@
 </p>
 
 <p>
-  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcyuanyuan520%2Fshibei-ledger&env=DATABASE_URL,DATABASE_URL_UNPOOLED,APP_ACCESS_KEY,SESSION_SECRET,CRON_SECRET&project-name=shibei-ledger&repository-name=shibei-ledger">
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcyuanyuan520%2Fshibei-ledger&env=APP_ACCESS_KEY,SESSION_SECRET,CRON_SECRET&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D&project-name=shibei-ledger&repository-name=shibei-ledger">
     <img src="https://vercel.com/button" alt="Deploy with Vercel" height="32" />
   </a>
   &nbsp;
